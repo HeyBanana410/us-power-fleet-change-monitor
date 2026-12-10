@@ -18,9 +18,14 @@ def notify(message: str) -> None:
     if not token or not chat_id:
         print(message)
         return
-    response = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
-                             json={"chat_id": chat_id, "text": message}, timeout=15)
-    response.raise_for_status()
+    try:
+        response = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                                 json={"chat_id": chat_id, "text": message}, timeout=15)
+        response.raise_for_status()
+    except requests.RequestException as error:
+        # The Telegram request URL contains the bot token.
+        status = error.response.status_code if error.response is not None else type(error).__name__
+        raise RuntimeError(f"Telegram notification failed ({status})") from None
 
 
 def api(session, method, path, *, envelope=True, **kwargs):
@@ -31,15 +36,21 @@ def api(session, method, path, *, envelope=True, **kwargs):
 
 
 def run_canary(state=None):
-    actor_id, token = os.environ["APIFY_ACTOR_ID"], os.environ["APIFY_TOKEN"]
-    input_data = DEFAULT_INPUT | json.loads(os.getenv("CANARY_INPUT_JSON", "{}"))
+    actor_id = os.getenv("APIFY_ACTOR_ID", "").strip()
+    token = os.getenv("APIFY_TOKEN", "").strip()
+    if not actor_id or not token:
+        raise ValueError("APIFY_ACTOR_ID and APIFY_TOKEN are required.")
+    overrides = json.loads(os.getenv("CANARY_INPUT_JSON", "{}"))
+    if not isinstance(overrides, dict):
+        raise ValueError("CANARY_INPUT_JSON must be a JSON object.")
+    input_data = DEFAULT_INPUT | overrides
     input_data["deduplicate_across_runs"] = False
     input_data["max_items"] = max(1, min(10, int(input_data["max_items"])))
     actor_path = "actors/" + quote(actor_id.replace("/", "~"), safe="~")
     with requests.Session() as session:
         session.headers["Authorization"] = f"Bearer {token}"
         actor = api(session, "GET", actor_path)
-        if not actor.get("taggedBuilds", {}).get("beta", {}).get("buildId"):
+        if not ((actor.get("taggedBuilds") or {}).get("beta") or {}).get("buildId"):
             raise RuntimeError("Apify Actor has no beta build tag")
         run = api(session, "POST", f"{actor_path}/runs", params={"build": "beta", "timeout": 480}, json=input_data)
         if state is not None:
@@ -67,24 +78,22 @@ def run_canary(state=None):
 
 
 def main():
-    state = {"repairable": False}
+    state = {"ok": False, "repairable": False}
     try:
         run_id, count = run_canary(state)
         message = f"🟢 US Power Fleet Change Monitor beta canary passed ({count} item(s)). Run: {run_id}"
-        print(message)
-        notify(message)
-        Path(".canary-state.json").write_text(json.dumps({**state, "ok": True}, indent=2), encoding="utf-8")
+        state["ok"] = True
     except Exception as exc:
-        state["summary"] = f"{type(exc).__name__}: {exc}"
-        Path(".canary-state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+        state.setdefault("summary", f"{type(exc).__name__}: {exc}")
         message = f"🔴 US Power Fleet Change Monitor beta canary failed: {type(exc).__name__}: {exc}"
-        print(message)
-        try:
-            notify(message)
-        except requests.RequestException as notify_error:
-            print(f"Telegram notification failed: {notify_error}")
+    Path(".canary-state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    print(message)
+    try:
+        notify(message)
+    except RuntimeError as error:
+        print(error)
         return 1
-    return 0
+    return 0 if state["ok"] else 1
 
 
 if __name__ == "__main__":
