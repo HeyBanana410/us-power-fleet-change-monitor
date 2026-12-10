@@ -77,4 +77,4 @@ if __name__ == "__main__":
         notify("Canary failure is not eligible for automatic repair.")
         raise SystemExit(0)
     changed = propose(state["run_id"], state.get("summary", "beta canary failed"))
-    notify(f"__ACTOR_TITLE__ repair pushed: {changed}" if changed else "Gemini proposed no safe repair.")
+    notify(f"US Power Fleet Change Monitor repair pushed: {changed}" if changed else "Gemini proposed no safe repair.")

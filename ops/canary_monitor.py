@@ -61,14 +61,14 @@ def main():
     state = {"repairable": False}
     try:
         run_id, count = run_canary(state)
-        message = f"🟢 __ACTOR_TITLE__ beta canary passed ({count} item(s)). Run: {run_id}"
+        message = f"🟢 US Power Fleet Change Monitor beta canary passed ({count} item(s)). Run: {run_id}"
         print(message)
         notify(message)
         Path(".canary-state.json").write_text(json.dumps({**state, "ok": True}, indent=2), encoding="utf-8")
     except Exception as exc:
         state["summary"] = f"{type(exc).__name__}: {exc}"
         Path(".canary-state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
-        message = f"🔴 __ACTOR_TITLE__ beta canary failed: {type(exc).__name__}: {exc}"
+        message = f"🔴 US Power Fleet Change Monitor beta canary failed: {type(exc).__name__}: {exc}"
         print(message)
         try:
             notify(message)

@@ -1,7 +1,7 @@
 {
   "actorSpecification": 1,
-  "name": "__ACTOR_SLUG__",
-  "title": "__ACTOR_TITLE__",
+  "name": "us-power-fleet-change-monitor",
+  "title": "US Power Fleet Change Monitor",
   "description": "Autonomous Apify Actor template with retries, deduplication, and event billing.",
   "version": "0.1",
   "input": "./input_schema.json",

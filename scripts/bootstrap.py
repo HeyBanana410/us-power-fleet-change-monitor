@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPLACEMENTS = {"__ACTOR_SLUG__": "actor_slug", "__ACTOR_TITLE__": "actor_title",
-                "__EVENT_NAME__": "event_name", "__KV_STORE_NAME__": "kv_store_name"}
+REPLACEMENTS = {"us-power-fleet-change-monitor": "actor_slug", "US Power Fleet Change Monitor": "actor_title",
+                "generator-change": "event_name", "us-power-fleet-change-monitor-dedup": "kv_store_name"}
 TEXT_SUFFIXES = {".py", ".json", ".md", ".yml", ".yaml", ".toml", ".txt"}
 
 
@@ -14,8 +14,8 @@ def bootstrap(slug: str, title: str, event: str) -> list[Path]:
         raise ValueError("slug must be lowercase kebab-case")
     if not title.strip() or not event.strip():
         raise ValueError("title and event must not be empty")
-    values = {"__ACTOR_SLUG__": slug, "__ACTOR_TITLE__": title.strip(),
-              "__EVENT_NAME__": event.strip(), "__KV_STORE_NAME__": f"{slug}-dedup"}
+    values = {"us-power-fleet-change-monitor": slug, "US Power Fleet Change Monitor": title.strip(),
+              "generator-change": event.strip(), "us-power-fleet-change-monitor-dedup": f"{slug}-dedup"}
     changed = []
     for path in ROOT.rglob("*"):
         if not path.is_file() or path.suffix.lower() not in TEXT_SUFFIXES:

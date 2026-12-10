@@ -1,4 +1,4 @@
-# __ACTOR_TITLE__
+# US Power Fleet Change Monitor
 
 Production ready starter repository for an Apify Python Actor. It includes lifecycle handling, a retrying async HTTP client, bounded cross-run deduplication, per-event charging, a public JSON example source, CI canary operations, and a constrained AI repair path.
 
@@ -16,7 +16,7 @@ Production ready starter repository for an Apify Python Actor. It includes lifec
 - `src/main.py` demonstrates the Apify SDK lifecycle and fetches public JSONPlaceholder records.
 - `src/client.py` retries transient HTTP and JSON failures with bounded exponential backoff.
 - `src/dedup.py` tracks IDs in a named Key-Value Store and evicts the oldest IDs above 50,000. `deduplicate_across_runs: false` bypasses reads and writes.
-- Each emitted item is billed with `Actor.charge(event_name="__EVENT_NAME__")`. Configure that event and its price in Apify Console before commercial use.
+- Each emitted item is billed with `Actor.charge(event_name="generator-change")`. Configure that event and its price in Apify Console before commercial use.
 - `ops/canary_monitor.py` reads `APIFY_ACTOR_ID`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `CANARY_INPUT_JSON`. It forces cross-run deduplication off for reproducible smoke tests.
 - `ops/ai_fixer.py` fetches the failed run log, requests a constrained Gemini patch, runs pytest, and only then pushes an `autofix/*` branch.
 

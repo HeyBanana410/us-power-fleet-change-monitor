@@ -1,5 +1,5 @@
 {
-  "title": "__ACTOR_TITLE__ input",
+  "title": "US Power Fleet Change Monitor input",
   "type": "object",
   "schemaVersion": 1,
   "properties": {

@@ -20,7 +20,7 @@ async def main():
         parsed = urlparse(source_url)
         if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
             raise ValueError("source_url must use the approved public JSONPlaceholder host")
-        store = await Actor.open_key_value_store("__KV_STORE_NAME__")
+        store = await Actor.open_key_value_store("us-power-fleet-change-monitor-dedup")
         dedup = Deduplicator(store, enabled=enabled)
         async with AsyncRetryClient() as client:
             records = await client.get_json(source_url)
@@ -34,6 +34,6 @@ async def main():
             if await dedup.seen_or_remember(item["record_id"]):
                 continue
             await Actor.push_data(item)
-            await Actor.charge(event_name="__EVENT_NAME__")
+            await Actor.charge(event_name="generator-change")
             pushed += 1
         Actor.log.info("Emitted %s records", pushed)

@@ -53,14 +53,14 @@ def test_normalize_record_collapses_whitespace():
 
 def test_charge_event_skeleton_is_present():
     source = (Path(__file__).parents[1] / "src" / "main.py").read_text(encoding="utf-8")
-    assert 'Actor.charge(event_name="__EVENT_NAME__")' in source
+    assert 'Actor.charge(event_name="generator-change")' in source
 
 
 def test_bootstrap_replaces_placeholders_and_removes_template_file(tmp_path, monkeypatch):
     monkeypatch.setattr(bootstrap, "ROOT", tmp_path)
     (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "main.py").write_text('__ACTOR_TITLE__ __EVENT_NAME__ __KV_STORE_NAME__', encoding="utf-8")
-    (tmp_path / "README.md").write_text("__ACTOR_SLUG__", encoding="utf-8")
+    (tmp_path / "src" / "main.py").write_text('US Power Fleet Change Monitor generator-change us-power-fleet-change-monitor-dedup', encoding="utf-8")
+    (tmp_path / "README.md").write_text("us-power-fleet-change-monitor", encoding="utf-8")
     (tmp_path / "TEMPLATE.md").write_text("remove me", encoding="utf-8")
     bootstrap.bootstrap("my-new-actor", "My New Actor", "matched-item")
     assert (tmp_path / "src" / "main.py").read_text(encoding="utf-8") == "My New Actor matched-item my-new-actor-dedup"
