@@ -5,6 +5,7 @@
   "description": "Compare preliminary EIA-860M generator inventories to track monthly additions, revisions, and retirements.",
   "version": "0.1",
   "input": "./input_schema.json",
+  "output": "./output_schema.json",
   "dockerfile": "../Dockerfile",
   "readme": "../README.md",
   "storages": {"dataset": "./dataset_schema.json"}

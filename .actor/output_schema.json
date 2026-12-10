@@ -1,0 +1,11 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "US Power Fleet Change Monitor output",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Generator changes",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}
