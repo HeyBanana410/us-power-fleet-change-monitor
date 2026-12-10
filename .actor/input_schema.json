@@ -3,9 +3,17 @@
   "type": "object",
   "schemaVersion": 1,
   "properties": {
-    "max_items": {"title": "Maximum items", "type": "integer", "description": "Maximum records to emit.", "default": 10, "minimum": 1, "maximum": 1000},
-    "deduplicate_across_runs": {"title": "Deduplicate across runs", "type": "boolean", "description": "Skip records already stored in the named Key-Value Store.", "default": true},
-    "source_url": {"title": "JSON source URL", "type": "string", "description": "Public JSONPlaceholder posts endpoint.", "default": "https://jsonplaceholder.typicode.com/posts"}
-  },
-  "required": ["max_items"]
+    "target_months_back": {"title": "Release offset", "type": "integer", "description": "0 compares the latest and previous releases. 1 compares the second and third newest releases.", "default": 0, "minimum": 0},
+    "states": {"title": "States", "type": "array", "editor": "stringList", "description": "Optional state or territory codes such as TX and CA.", "items": {"type": "string"}},
+    "technologies": {"title": "Technologies", "type": "array", "editor": "stringList", "description": "Match any of these technology keywords, ignoring case.", "items": {"type": "string"}},
+    "operator_filter": {"title": "Operator name", "type": "string", "editor": "textfield", "description": "Match part of the operator name, ignoring case."},
+    "change_types": {"title": "Change types", "type": "array", "editor": "stringList", "description": "Leave empty for all types. Accepted values: new_planned, new_operating, modified, retired.", "items": {"type": "string", "enum": ["new_planned", "new_operating", "modified", "retired"]}},
+    "min_capacity_mw": {"title": "Minimum nameplate capacity (MW)", "type": "number", "description": "Include units at or above this nameplate capacity.", "default": 1.0, "minimum": 0},
+    "max_items": {"title": "Maximum items", "type": "integer", "description": "Maximum number of changes to emit.", "default": 50, "minimum": 1, "maximum": 1000},
+    "deduplicate_across_runs": {"title": "Deduplicate across runs", "type": "boolean", "description": "Skip unit changes already emitted for the same source month and change type.", "default": true},
+    "current_source": {"title": "Current workbook", "type": "string", "editor": "textfield", "description": "Optional workbook URL or local file path. Provide together with the previous workbook."},
+    "previous_source": {"title": "Previous workbook", "type": "string", "editor": "textfield", "description": "Optional workbook URL or local file path."},
+    "current_month": {"title": "Current source month", "type": "string", "editor": "textfield", "description": "YYYY-MM. Required when the current workbook filename contains no recognized month."},
+    "previous_month": {"title": "Previous source month", "type": "string", "editor": "textfield", "description": "YYYY-MM. Required when the previous workbook filename contains no recognized month."}
+  }
 }

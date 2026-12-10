@@ -9,6 +9,8 @@ import requests
 
 API = "https://api.apify.com/v2"
 TERMINAL = {"SUCCEEDED", "FAILED", "TIMED-OUT", "ABORTED"}
+DEFAULT_INPUT = {"deduplicate_across_runs": False, "max_items": 10}
+CHANGE_TYPES = {"new_planned", "new_operating", "modified", "retired"}
 
 
 def notify(message: str) -> None:
@@ -21,16 +23,18 @@ def notify(message: str) -> None:
     response.raise_for_status()
 
 
-def api(session, method, path, **kwargs):
+def api(session, method, path, *, envelope=True, **kwargs):
     response = session.request(method, f"{API}/{path}", timeout=(10, 30), **kwargs)
     response.raise_for_status()
-    return response.json()["data"]
+    payload = response.json()
+    return payload["data"] if envelope else payload
 
 
 def run_canary(state=None):
     actor_id, token = os.environ["APIFY_ACTOR_ID"], os.environ["APIFY_TOKEN"]
-    input_data = json.loads(os.getenv("CANARY_INPUT_JSON", '{"max_items": 3}'))
+    input_data = DEFAULT_INPUT | json.loads(os.getenv("CANARY_INPUT_JSON", "{}"))
     input_data["deduplicate_across_runs"] = False
+    input_data["max_items"] = max(1, min(10, int(input_data["max_items"])))
     actor_path = "actors/" + quote(actor_id.replace("/", "~"), safe="~")
     with requests.Session() as session:
         session.headers["Authorization"] = f"Bearer {token}"
@@ -51,8 +55,13 @@ def run_canary(state=None):
                 state["repairable"] = run["status"] in {"FAILED", "TIMED-OUT"}
                 state["summary"] = f"Canary run ended with {run['status']}"
             raise RuntimeError(f"beta run status: {run['status']}")
-        items = api(session, "GET", f"datasets/{run['defaultDatasetId']}/items", params={"limit": 1})
-        if not isinstance(items, list) or not items or not items[0].get("record_id"):
+        items = api(session, "GET", f"datasets/{run['defaultDatasetId']}/items",
+                    envelope=False, params={"limit": 10})
+        if not isinstance(items, list) or not items or not all(
+            isinstance(item, dict) and item.get("generator_uid")
+            and item.get("change_type") in CHANGE_TYPES and item.get("source_month")
+            and item.get("is_preliminary") is True for item in items
+        ):
             raise RuntimeError("Canary dataset is empty or invalid")
         return run["id"], len(items)
 

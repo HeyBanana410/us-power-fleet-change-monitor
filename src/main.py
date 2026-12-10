@@ -1,39 +1,42 @@
-"""Example Actor: fetch public JSONPlaceholder records and emit normalized items."""
-from urllib.parse import urlparse
+"""Apify entry point for the EIA-860M monthly change monitor."""
+import asyncio
 
 from apify import Actor
 
 from .client import AsyncRetryClient
 from .dedup import Deduplicator
-from .normalizer import normalize_record
+from .delta_engine import compare_snapshots, filter_changes
+from .eia_client import load_workbook, select_releases
+from .parser import parse_workbook
 
-DEFAULT_URL = "https://jsonplaceholder.typicode.com/posts"
-ALLOWED_HOSTS = {"jsonplaceholder.typicode.com"}
+DEDUP_STORE = "us-power-fleet-change-monitor-dedup"
 
 
 async def main():
     async with Actor:
-        actor_input = await Actor.get_input() or {}
-        max_items = max(1, min(int(actor_input.get("max_items", 10)), 1000))
-        enabled = bool(actor_input.get("deduplicate_across_runs", True))
-        source_url = actor_input.get("source_url", DEFAULT_URL)
-        parsed = urlparse(source_url)
-        if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS:
-            raise ValueError("source_url must use the approved public JSONPlaceholder host")
-        store = await Actor.open_key_value_store("us-power-fleet-change-monitor-dedup")
+        options = await Actor.get_input() or {}
+        max_items = max(1, min(int(options.get("max_items", 50)), 1000))
+        async with AsyncRetryClient(timeout=60) as client:
+            current, previous = await select_releases(client, options)
+            current_bytes, previous_bytes = await asyncio.gather(
+                load_workbook(client, current, at_home=Actor.is_at_home()),
+                load_workbook(client, previous, at_home=Actor.is_at_home()),
+            )
+        current_records = await asyncio.to_thread(parse_workbook, current_bytes, current)
+        previous_records = await asyncio.to_thread(parse_workbook, previous_bytes, previous)
+
+        enabled = options.get("deduplicate_across_runs", True)
+        store = await Actor.open_key_value_store(name=DEDUP_STORE) if enabled else None
         dedup = Deduplicator(store, enabled=enabled)
-        async with AsyncRetryClient() as client:
-            records = await client.get_json(source_url)
-        if not isinstance(records, list):
-            raise ValueError("source endpoint must return a JSON array")
+        changes = compare_snapshots(previous_records, current_records, previous, current)
         pushed = 0
-        for raw in records:
-            if pushed >= max_items:
-                break
-            item = normalize_record(raw, source_url)
-            if await dedup.seen_or_remember(item["record_id"]):
+        for item in filter_changes(changes, options):
+            if await dedup.contains(item["record_id"]):
                 continue
             await Actor.push_data(item)
             await Actor.charge(event_name="generator-change")
+            await dedup.remember(item["record_id"])
             pushed += 1
-        Actor.log.info("Emitted %s records", pushed)
+            if pushed >= max_items:
+                break
+        Actor.log.info("Emitted %s changes for %s vs %s", pushed, current.month, previous.month)

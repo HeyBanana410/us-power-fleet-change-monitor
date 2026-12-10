@@ -61,7 +61,6 @@ jobs:
           APIFY_ACTOR_ID: ${{ secrets.APIFY_ACTOR_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          CANARY_INPUT_JSON: '{"max_items":3,"deduplicate_across_runs":false}'
         run: python -m ops.canary_monitor
       - name: Propose bounded repair
         if: failure() && steps.apify-config.outputs.configured == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && steps.canary.outcome == 'failure'

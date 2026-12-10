@@ -1,21 +1,22 @@
 # US Power Fleet Change Monitor
 
-Production ready starter repository for an Apify Python Actor. It includes lifecycle handling, a retrying async HTTP client, bounded cross-run deduplication, per-event charging, a public JSON example source, CI canary operations, and a constrained AI repair path.
+This Apify Actor compares monthly generator inventories from the [EIA-860M release page](https://www.eia.gov/electricity/data/eia860m/). Each record identifies an addition, revision, or retirement by EIA plant and generator ID. EIA describes the monthly inventories and capacity estimates as preliminary and subject to revision.
 
 ## 3-minute new project checklist
 
 1. Create an Actor in the Apify Console and note its Actor ID.
 2. Configure GitHub Actions secrets: `APIFY_ACTOR_ID`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `GEMINI_API_KEY`. Set optional variable `GEMINI_MODEL` if needed.
    Before `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured, workflows run the `pytest` suite only and automatically skip cloud canary operations.
-3. Clone this repository and run `python scripts/bootstrap.py --slug my-new-actor --title "My New Actor" --event matched-item`.
+3. Clone this repository and install the dependencies below.
 4. Connect the Actor to this GitHub repository in Apify, run `pytest`, then push to `main`. The workflow tests the repository, deploys its source and tags the successful Apify build as `beta`, runs a beta smoke test, and reports via Telegram. A scheduled canary runs every six hours.
 
-## Template features
+## Inputs and outputs
 
-- `.actor/` defines the input contract and dataset output table.
-- `src/main.py` demonstrates the Apify SDK lifecycle and fetches public JSONPlaceholder records.
-- `src/client.py` retries transient HTTP and JSON failures with bounded exponential backoff.
-- `src/dedup.py` tracks IDs in a named Key-Value Store and evicts the oldest IDs above 50,000. `deduplicate_across_runs: false` bypasses reads and writes.
+- The default input compares the latest release with the previous release. Set `target_months_back` to 1 to compare the second and third newest releases.
+- Filter by `states`, `technologies`, `operator_filter`, `change_types` or `min_capacity_mw`. The defaults include all change types at or above 1 MW, with at most 50 output records.
+- Set `current_source` and `previous_source` to override discovery. Apify cloud accepts official EIA-860M workbook URLs. Local runs also accept local paths and custom HTTP(S) URLs. Set `current_month` and `previous_month` as `YYYY-MM` when the filename does not identify the data month.
+- `modified` includes the changed fields and each old and new value. A planned generator that appears under Operating in the next release remains the same generator and is reported as `modified`. For `retired` changes, `retirement_reason` distinguishes an EIA retirement entry or status from removal from the inventory. Removal records retain the last observed unit fields.
+- The Named Key-Value Store remembers up to 50,000 emitted month, generator, and change type combinations. Set `deduplicate_across_runs` to false to emit the same changes again. Serialize runs if strict cross-run deduplication is required, since the store check and update are separate operations.
 - Each emitted item is billed with `Actor.charge(event_name="generator-change")`. Configure that event and its price in Apify Console before commercial use.
 - `ops/canary_monitor.py` reads `APIFY_ACTOR_ID`, `APIFY_TOKEN`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, and `CANARY_INPUT_JSON`. It forces cross-run deduplication off for reproducible smoke tests.
 - `ops/ai_fixer.py` fetches the failed run log, requests a constrained Gemini patch, runs pytest, and only then pushes an `autofix/*` branch.
@@ -27,10 +28,18 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 pytest -q
-python scripts/bootstrap.py --slug my-new-actor --title "My New Actor" --event matched-item
+python -m src
 ```
 
-The example accepts `max_items` (default 10), `deduplicate_across_runs` (default true), and `source_url` (restricted to the public JSONPlaceholder host). The store name is derived from the Actor slug.
+For an offline run, supply the Actor input via the local Apify storage input record, for example:
+
+```json
+{
+  "current_source": "fixtures/2026-10.xlsx",
+  "previous_source": "fixtures/2026-09.xls",
+  "deduplicate_across_runs": false
+}
+```
 
 ## GitHub automation
 

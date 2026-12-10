@@ -1,11 +1,48 @@
 {
   "actorSpecification": 1,
   "fields": {
-    "record_id": {"type": "string", "description": "Stable source identifier."},
-    "title": {"type": "string", "description": "Normalized record title."},
-    "body": {"type": "string", "description": "Normalized record body."},
-    "source_url": {"type": "string", "description": "URL of the source record."},
-    "fetched_at": {"type": "string", "description": "UTC retrieval timestamp."}
+    "record_id": {"type": "string", "description": "Stable ID for this month, generator, and change type."},
+    "generator_uid": {"type": "string", "description": "EIA plant ID and generator ID."},
+    "change_type": {"type": "string"},
+    "plant_name": {"type": "string"},
+    "entity_name": {"type": "string"},
+    "entity_id": {"type": "string"},
+    "state": {"type": "string"},
+    "technology": {"type": "string"},
+    "fuel_type": {"type": "string"},
+    "nameplate_capacity_mw": {"type": "number"},
+    "net_summer_capacity_mw": {"type": "number"},
+    "status": {"type": "string"},
+    "planned_operation_date": {"type": "string"},
+    "retirement_date": {"type": "string"},
+    "retirement_reason": {"type": "string"},
+    "inventory_category": {"type": "string"},
+    "changed_fields": {"type": "object"},
+    "source_month": {"type": "string"},
+    "source_url": {"type": "string"},
+    "previous_source_month": {"type": "string"},
+    "previous_source_url": {"type": "string"},
+    "is_preliminary": {"type": "boolean"},
+    "source_note": {"type": "string"}
   },
-  "views": {"overview": {"title": "Items", "transformation": {"fields": ["record_id", "title", "body", "source_url", "fetched_at"]}, "display": {"component": "table", "properties": {"record_id": {"label": "ID", "format": "text"}, "title": {"label": "Title", "format": "text"}, "body": {"label": "Body", "format": "text"}, "source_url": {"label": "Source", "format": "link"}, "fetched_at": {"label": "Fetched at", "format": "text"}}}}}
+  "views": {
+    "overview": {
+      "title": "Generator changes",
+      "transformation": {"fields": ["source_month", "change_type", "generator_uid", "plant_name", "state", "technology", "nameplate_capacity_mw", "status", "source_url"]},
+      "display": {
+        "component": "table",
+        "properties": {
+          "source_month": {"label": "Source month", "format": "text"},
+          "change_type": {"label": "Change", "format": "text"},
+          "generator_uid": {"label": "Generator ID", "format": "text"},
+          "plant_name": {"label": "Plant", "format": "text"},
+          "state": {"label": "State", "format": "text"},
+          "technology": {"label": "Technology", "format": "text"},
+          "nameplate_capacity_mw": {"label": "Nameplate capacity (MW)", "format": "number"},
+          "status": {"label": "Status", "format": "text"},
+          "source_url": {"label": "EIA workbook", "format": "link"}
+        }
+      }
+    }
+  }
 }

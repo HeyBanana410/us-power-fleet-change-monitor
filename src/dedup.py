@@ -10,17 +10,24 @@ class Deduplicator:
         self.store, self.enabled, self.limit = store, enabled, limit
 
     async def seen_or_remember(self, record_id: str) -> bool:
-        if not self.enabled:
-            return False
-        key = f"item:{record_id}"
-        if await self.store.get_value(key) is not None:
+        if await self.contains(record_id):
             return True
-        await self.store.set_value(key, True)
+        await self.remember(record_id)
+        return False
+
+    async def contains(self, record_id: str) -> bool:
+        return self.enabled and await self.store.get_value(f"item-{record_id}") is not None
+
+    async def remember(self, record_id: str) -> None:
+        if not self.enabled:
+            return
         raw = await self.store.get_value(INDEX_KEY)
         index = json.loads(raw) if raw else []
-        index.append(record_id)
-        while len(index) > self.limit:
-            oldest = index.pop(0)
-            await self.store.delete_value(f"item:{oldest}")
+        if record_id not in index:
+            index.append(record_id)
+        cutoff = max(0, len(index) - self.limit)
+        evicted, index = index[:cutoff], index[cutoff:]
+        await self.store.set_value(f"item-{record_id}", True)
         await self.store.set_value(INDEX_KEY, json.dumps(index))
-        return False
+        for oldest in evicted:
+            await self.store.set_value(f"item-{oldest}", None)

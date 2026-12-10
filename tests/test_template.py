@@ -32,7 +32,7 @@ def test_dedup_fifo_evicts_oldest_at_limit():
     assert asyncio.run(dedup.seen_or_remember("a")) is False
     asyncio.run(dedup.seen_or_remember("b"))
     asyncio.run(dedup.seen_or_remember("c"))
-    assert "item:a" not in store.data
+    assert "item-a" not in store.data
     assert json.loads(store.data[INDEX_KEY]) == ["b", "c"]
 
 
