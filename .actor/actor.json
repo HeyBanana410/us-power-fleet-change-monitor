@@ -1,0 +1,11 @@
+{
+  "actorSpecification": 1,
+  "name": "__ACTOR_SLUG__",
+  "title": "__ACTOR_TITLE__",
+  "description": "Autonomous Apify Actor template with retries, deduplication, and event billing.",
+  "version": "0.1",
+  "input": "./input_schema.json",
+  "dockerfile": "../Dockerfile",
+  "readme": "../README.md",
+  "storages": {"dataset": "./dataset_schema.json"}
+}

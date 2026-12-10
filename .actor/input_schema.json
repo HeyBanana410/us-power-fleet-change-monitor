@@ -1,0 +1,11 @@
+{
+  "title": "__ACTOR_TITLE__ input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "max_items": {"title": "Maximum items", "type": "integer", "description": "Maximum records to emit.", "default": 10, "minimum": 1, "maximum": 1000},
+    "deduplicate_across_runs": {"title": "Deduplicate across runs", "type": "boolean", "description": "Skip records already stored in the named Key-Value Store.", "default": true},
+    "source_url": {"title": "JSON source URL", "type": "string", "description": "Public JSONPlaceholder posts endpoint.", "default": "https://jsonplaceholder.typicode.com/posts"}
+  },
+  "required": ["max_items"]
+}

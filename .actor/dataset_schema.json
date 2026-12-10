@@ -1,0 +1,11 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "record_id": {"type": "string", "description": "Stable source identifier."},
+    "title": {"type": "string", "description": "Normalized record title."},
+    "body": {"type": "string", "description": "Normalized record body."},
+    "source_url": {"type": "string", "description": "URL of the source record."},
+    "fetched_at": {"type": "string", "description": "UTC retrieval timestamp."}
+  },
+  "views": {"overview": {"title": "Items", "transformation": {"fields": ["record_id", "title", "body", "source_url", "fetched_at"]}, "display": {"component": "table", "properties": {"record_id": {"label": "ID", "format": "text"}, "title": {"label": "Title", "format": "text"}, "body": {"label": "Body", "format": "text"}, "source_url": {"label": "Source", "format": "link"}, "fetched_at": {"label": "Fetched at", "format": "text"}}}}}
+}
