@@ -27,20 +27,40 @@
   },
   "views": {
     "overview": {
-      "title": "Generator changes",
-      "transformation": {"fields": ["source_month", "change_type", "generator_uid", "plant_name", "state", "technology", "nameplate_capacity_mw", "status", "source_url"]},
+      "title": "Overview",
+      "transformation": {
+        "fields": [
+          "change_type",
+          "plant_name",
+          "entity_name",
+          "state",
+          "technology",
+          "nameplate_capacity_mw",
+          "status",
+          "planned_operation_date",
+          "retirement_date",
+          "changed_fields",
+          "source_month",
+          "is_preliminary",
+          "generator_uid"
+        ]
+      },
       "display": {
         "component": "table",
         "properties": {
-          "source_month": {"label": "Source month", "format": "text"},
-          "change_type": {"label": "Change", "format": "text"},
-          "generator_uid": {"label": "Generator ID", "format": "text"},
-          "plant_name": {"label": "Plant", "format": "text"},
+          "change_type": {"label": "Change type", "format": "text"},
+          "plant_name": {"label": "Plant name", "format": "text"},
+          "entity_name": {"label": "Operator", "format": "text"},
           "state": {"label": "State", "format": "text"},
           "technology": {"label": "Technology", "format": "text"},
           "nameplate_capacity_mw": {"label": "Nameplate capacity (MW)", "format": "number"},
           "status": {"label": "Status", "format": "text"},
-          "source_url": {"label": "EIA workbook", "format": "link"}
+          "planned_operation_date": {"label": "Planned operation", "format": "text"},
+          "retirement_date": {"label": "Retirement date", "format": "text"},
+          "changed_fields": {"label": "Field changes (old / new)", "format": "object"},
+          "source_month": {"label": "EIA data month", "format": "text"},
+          "is_preliminary": {"label": "Preliminary", "format": "boolean"},
+          "generator_uid": {"label": "Plant:Generator ID", "format": "text"}
         }
       }
     }
