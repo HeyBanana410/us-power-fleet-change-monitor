@@ -68,12 +68,21 @@ def run_canary(state=None):
             raise RuntimeError(f"beta run status: {run['status']}")
         items = api(session, "GET", f"datasets/{run['defaultDatasetId']}/items",
                     envelope=False, params={"limit": 10})
-        if not isinstance(items, list) or not items or not all(
+        if not isinstance(items, list):
+            raise RuntimeError(f"Canary dataset response must be a JSON array; got {type(items).__name__}")
+        if not items:
+            raise RuntimeError("Canary dataset returned 0 items")
+        if not all(
             isinstance(item, dict) and item.get("generator_uid")
             and item.get("change_type") in CHANGE_TYPES and item.get("source_month")
             and item.get("is_preliminary") is True for item in items
         ):
-            raise RuntimeError("Canary dataset is empty or invalid")
+            invalid = next((index for index, item in enumerate(items) if not (
+                isinstance(item, dict) and item.get("generator_uid")
+                and item.get("change_type") in CHANGE_TYPES and item.get("source_month")
+                and item.get("is_preliminary") is True
+            )), None)
+            raise RuntimeError(f"Canary dataset returned {len(items)} item(s); item {invalid} failed schema validation")
         return run["id"], len(items)
 
 

@@ -1,5 +1,6 @@
 """Find the official EIA releases and load a pair of workbooks."""
 import asyncio
+import httpx
 import re
 from calendar import month_name
 from dataclasses import dataclass
@@ -75,7 +76,19 @@ async def select_releases(client, options: dict) -> tuple[Release, Release]:
     releases = discover_releases(html)
     if offset + 1 >= len(releases):
         raise ValueError("The official EIA page does not list two releases at this offset.")
-    return releases[offset], releases[offset + 1]
+    candidates = releases[offset:]
+    failures = []
+    for index in range(len(candidates) - 1):
+        current, previous = candidates[index], candidates[index + 1]
+        try:
+            # Confirm the newest workbook is actually published and reachable before selecting it.
+            await client.get_bytes(current.source)
+            return current, previous
+        except (httpx.HTTPError, ValueError) as error:
+            failures.append(f"{current.month}: {type(error).__name__}: {error}")
+    if failures:
+        raise RuntimeError("No downloadable EIA-860M release pair found; " + "; ".join(failures))
+    raise ValueError("The official EIA page does not list two releases at this offset.")
 
 
 async def load_workbook(client, release: Release, *, at_home: bool = False) -> bytes:

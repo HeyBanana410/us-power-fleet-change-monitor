@@ -2,9 +2,6 @@ name: Autonomous Apify operations
 
 on:
   push:
-  pull_request:
-  schedule:
-    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -57,7 +54,7 @@ jobs:
           apify push "$APIFY_ACTOR_ID" --build-tag beta --wait-for-finish 900 --allow-missing-secrets
       - name: Run beta smoke test
         id: canary
-        if: steps.apify-config.outputs.configured == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        if: steps.apify-config.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           APIFY_ACTOR_ID: ${{ secrets.APIFY_ACTOR_ID }}
@@ -67,7 +64,7 @@ jobs:
       - name: Notify Telegram if the workflow fails before the canary
         if: >-
           failure() && steps.canary.outcome != 'failure' && steps.canary.outcome != 'success' &&
-          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'workflow_dispatch' ||
           (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -83,7 +80,7 @@ jobs:
             --data-urlencode "text=US Power Fleet Change Monitor failed before the beta canary. Run: $run_url" \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
       - name: Propose bounded repair
-        if: failure() && steps.apify-config.outputs.configured == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && steps.canary.outcome == 'failure'
+        if: failure() && steps.apify-config.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && steps.canary.outcome == 'failure'
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
