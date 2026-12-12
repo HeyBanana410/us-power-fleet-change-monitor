@@ -85,10 +85,13 @@ def test_workbook_changes_and_filters(releases):
     assert revised["changed_fields"] == {"nameplate_capacity_mw": {"old": 10.0, "new": 12.5}}
     assert revised["entity_id"] == "456" and revised["entity_name"] == "Lone Star Energy"
     assert revised["net_summer_capacity_mw"] == 1000.0
+    assert revised["net_capacity_change_mw"] == 2.5
+    assert revised["is_utility_scale"] is True
     assert revised["is_preliminary"] is True and "EIA-860M" in revised["source_note"]
     assert items["345:later"]["changed_fields"]["planned_operation_date"] == {"old": "2026-06", "new": "2026-10"}
     assert items["345:online"]["changed_fields"]["inventory_category"] == {"old": "planned", "new": "operating"}
     assert items["345:retire"]["retirement_date"] == "2026-01"
+    assert items["345:retire"]["net_capacity_change_mw"] == -8.0
     assert items["345:status-retire"]["retirement_reason"] == "reported_retired"
     missing = items["345:missing"]
     assert missing["retirement_reason"] == "removed_from_inventory"
