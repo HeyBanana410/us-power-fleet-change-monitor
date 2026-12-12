@@ -9,6 +9,7 @@ import xlwt
 from openpyxl import Workbook
 
 from src import main as actor_main
+from src.main import change_fingerprint
 from src.client import AsyncRetryClient
 from src.delta_engine import compare_snapshots, filter_changes
 from src.delta_engine import _net_capacity_change, _utility_scale
@@ -111,6 +112,13 @@ def test_capacity_derivatives_handle_additions_retirements_and_bad_values():
     assert _utility_scale({"nameplate_capacity_mw": "bad"}, None) is False
 
 
+def test_change_fingerprint_includes_record_id_and_changed_state():
+    base = {"record_id": "change-1", "generator_uid": "1:A", "change_type": "modified",
+            "status": "OP", "nameplate_capacity_mw": 2.0, "changed_fields": {}}
+    assert change_fingerprint(base) != change_fingerprint({**base, "record_id": "change-2"})
+    assert change_fingerprint(base) != change_fingerprint({**base, "status": "RE"})
+
+
 @pytest.mark.asyncio
 async def test_release_discovery_offsets_and_remote_override():
     html = """<a href="archive/xls/november_generator2025.xls">old</a>
@@ -146,7 +154,7 @@ async def test_actor_bills_each_emitted_record_and_skips_seen_changes(releases, 
     actor.is_at_home = Mock(return_value=False)
     actor.log = Mock()
     actor.get_input.return_value = {"current_source": current.source, "previous_source": previous.source,
-                                    "max_items": 1}
+                                    "max_items": 1, "dedupStoreName": "test-power-watch"}
     store = actor.open_key_value_store.return_value
     data = {}
     store.get_value.side_effect = data.get

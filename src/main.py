@@ -16,6 +16,17 @@ DEDUP_KEY = "seen_fingerprints.json"
 MAX_FINGERPRINTS = 50_000
 
 
+def change_fingerprint(item: dict) -> str:
+    """Fingerprint a change ID together with the state that can make it new."""
+    state = [
+        item.get("record_id"), item.get("generator_uid"), item.get("change_type"),
+        item.get("status"), item.get("nameplate_capacity_mw"),
+        item.get("net_summer_capacity_mw"), item.get("retirement_date"),
+        item.get("changed_fields", {}),
+    ]
+    return hashlib.sha256(json.dumps(state, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 async def main():
     async with Actor:
         options = await Actor.get_input() or {}
@@ -32,6 +43,8 @@ async def main():
         store = None
         fingerprints = set()
         store_name = str(options.get("dedupStoreName") or "").strip()
+        if not options.get("deduplicate_across_runs", True):
+            store_name = ""
         if store_name:
             try:
                 store = await Actor.open_key_value_store(name=store_name)
@@ -46,7 +59,7 @@ async def main():
         changes = compare_snapshots(previous_records, current_records, previous, current)
         pushed = 0
         for item in filter_changes(changes, options):
-            fingerprint = hashlib.sha256(json.dumps([item.get("generator_uid"), item.get("status"), item.get("nameplate_capacity_mw"), item.get("retirement_date"), item.get("change_type")], sort_keys=True).encode()).hexdigest()
+            fingerprint = change_fingerprint(item)
             if store is not None and fingerprint in fingerprints:
                 continue
             await Actor.push_data(item)
