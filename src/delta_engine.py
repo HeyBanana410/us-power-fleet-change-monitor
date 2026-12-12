@@ -56,7 +56,34 @@ def compare_snapshots(previous, current, previous_release: Release, current_rele
             "source_url": current_release.source,
             "previous_source_month": previous_release.month,
             "previous_source_url": previous_release.source,
+            "net_capacity_change_mw": _net_capacity_change(old, new, change_type),
+            "is_utility_scale": _utility_scale(new or old, _net_capacity_change(old, new, change_type)),
         }
+
+
+def _net_capacity_change(old, new, change_type):
+    try:
+        if change_type == "retired":
+            capacity = (new or old).get("nameplate_capacity_mw")
+            return -float(capacity) if capacity is not None else None
+        if old is None:
+            capacity = new.get("nameplate_capacity_mw")
+            return float(capacity) if capacity is not None else None
+        if new is None:
+            return None
+        before, after = old.get("nameplate_capacity_mw"), new.get("nameplate_capacity_mw")
+        return float(after) - float(before) if before is not None and after is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _utility_scale(record, net_change):
+    try:
+        return abs(float(record.get("nameplate_capacity_mw") or 0)) >= 1.0 or (
+            net_change is not None and abs(float(net_change)) >= 1.0
+        )
+    except (TypeError, ValueError, OverflowError):
+        return net_change is not None and abs(net_change) >= 1.0
 
 
 def _keywords(values):

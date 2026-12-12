@@ -1,29 +1,209 @@
 {
   "actorSpecification": 1,
   "fields": {
-    "record_id": {"type": "string", "description": "Stable ID for this month, generator, and change type."},
-    "generator_uid": {"type": "string", "description": "EIA plant ID and generator ID."},
-    "change_type": {"type": "string"},
-    "plant_name": {"type": "string"},
-    "entity_name": {"type": "string"},
-    "entity_id": {"type": "string"},
-    "state": {"type": "string"},
-    "technology": {"type": "string"},
-    "fuel_type": {"type": "string"},
-    "nameplate_capacity_mw": {"type": "number"},
-    "net_summer_capacity_mw": {"type": "number"},
-    "status": {"type": "string"},
-    "planned_operation_date": {"type": "string"},
-    "retirement_date": {"type": "string"},
-    "retirement_reason": {"type": "string"},
-    "inventory_category": {"type": "string"},
-    "changed_fields": {"type": "object"},
-    "source_month": {"type": "string"},
-    "source_url": {"type": "string"},
-    "previous_source_month": {"type": "string"},
-    "previous_source_url": {"type": "string"},
-    "is_preliminary": {"type": "boolean"},
-    "source_note": {"type": "string"}
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "additionalProperties": true,
+    "required": [],
+    "properties": {
+      "record_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Stable ID for this month, generator, and change type.",
+        "example": "example"
+      },
+      "generator_uid": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "EIA plant ID and generator ID.",
+        "example": "example"
+      },
+      "change_type": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Change type.",
+        "example": "example"
+      },
+      "plant_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Plant name.",
+        "example": "example"
+      },
+      "entity_name": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Entity name.",
+        "example": "example"
+      },
+      "entity_id": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Entity id.",
+        "example": "example"
+      },
+      "state": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "State.",
+        "example": "example"
+      },
+      "technology": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Technology.",
+        "example": "example"
+      },
+      "fuel_type": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Fuel type.",
+        "example": "example"
+      },
+      "nameplate_capacity_mw": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Nameplate capacity mw.",
+        "example": 1
+      },
+      "net_summer_capacity_mw": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Net summer capacity mw.",
+        "example": 1
+      },
+      "status": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Status.",
+        "example": "example"
+      },
+      "planned_operation_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Planned operation date.",
+        "example": "example"
+      },
+      "retirement_date": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Retirement date.",
+        "example": "example"
+      },
+      "retirement_reason": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Retirement reason.",
+        "example": "example"
+      },
+      "inventory_category": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Inventory category.",
+        "example": "example"
+      },
+      "changed_fields": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "Changed fields.",
+        "example": {}
+      },
+      "source_month": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Source month.",
+        "example": "example"
+      },
+      "source_url": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Source url.",
+        "example": "example"
+      },
+      "previous_source_month": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Previous source month.",
+        "example": "example"
+      },
+      "previous_source_url": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Previous source url.",
+        "example": "example"
+      },
+      "is_preliminary": {
+        "type": [
+          "boolean",
+          "null"
+        ],
+        "description": "Is preliminary.",
+        "example": false
+      },
+      "source_note": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Source note.",
+        "example": "example"
+      },
+      "net_capacity_change_mw": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Net generator nameplate capacity change in MW; retirement is negative.",
+        "example": 2.5
+      },
+      "is_utility_scale": {
+        "type": "boolean",
+        "description": "Whether unit or absolute net capacity change is at least 1 MW.",
+        "example": true
+      }
+    }
   },
   "views": {
     "overview": {
@@ -35,34 +215,71 @@
           "entity_name",
           "state",
           "technology",
-          "nameplate_capacity_mw",
-          "status",
-          "planned_operation_date",
-          "retirement_date",
-          "changed_fields",
-          "source_month",
-          "is_preliminary",
-          "generator_uid"
+          "net_capacity_change_mw"
         ]
       },
       "display": {
         "component": "table",
         "properties": {
-          "change_type": {"label": "Change type", "format": "text"},
-          "plant_name": {"label": "Plant name", "format": "text"},
-          "entity_name": {"label": "Operator", "format": "text"},
-          "state": {"label": "State", "format": "text"},
-          "technology": {"label": "Technology", "format": "text"},
-          "nameplate_capacity_mw": {"label": "Nameplate capacity (MW)", "format": "number"},
-          "status": {"label": "Status", "format": "text"},
-          "planned_operation_date": {"label": "Planned operation", "format": "text"},
-          "retirement_date": {"label": "Retirement date", "format": "text"},
-          "changed_fields": {"label": "Field changes (old / new)", "format": "object"},
-          "source_month": {"label": "EIA data month", "format": "text"},
-          "is_preliminary": {"label": "Preliminary", "format": "boolean"},
-          "generator_uid": {"label": "Plant:Generator ID", "format": "text"}
+          "change_type": {
+            "label": "Change Type",
+            "format": "text"
+          },
+          "plant_name": {
+            "label": "Plant Name",
+            "format": "text"
+          },
+          "entity_name": {
+            "label": "Entity Name",
+            "format": "text"
+          },
+          "state": {
+            "label": "State",
+            "format": "text"
+          },
+          "technology": {
+            "label": "Technology",
+            "format": "text"
+          },
+          "nameplate_capacity_mw": {
+            "label": "Nameplate capacity (MW)",
+            "format": "number"
+          },
+          "status": {
+            "label": "Status",
+            "format": "text"
+          },
+          "planned_operation_date": {
+            "label": "Planned operation",
+            "format": "text"
+          },
+          "retirement_date": {
+            "label": "Retirement date",
+            "format": "text"
+          },
+          "changed_fields": {
+            "label": "Field changes (old / new)",
+            "format": "object"
+          },
+          "source_month": {
+            "label": "EIA data month",
+            "format": "text"
+          },
+          "is_preliminary": {
+            "label": "Preliminary",
+            "format": "boolean"
+          },
+          "generator_uid": {
+            "label": "Plant:Generator ID",
+            "format": "text"
+          },
+          "net_capacity_change_mw": {
+            "label": "Net Capacity Change Mw",
+            "format": "number"
+          }
         }
-      }
+      },
+      "component": "table"
     }
   }
 }

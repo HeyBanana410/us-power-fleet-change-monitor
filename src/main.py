@@ -9,7 +9,11 @@ from .delta_engine import compare_snapshots, filter_changes
 from .eia_client import load_workbook, select_releases
 from .parser import parse_workbook
 
-DEDUP_STORE = "us-power-fleet-change-monitor-dedup"
+import hashlib
+import json
+
+DEDUP_KEY = "seen_fingerprints.json"
+MAX_FINGERPRINTS = 50_000
 
 
 async def main():
@@ -25,17 +29,36 @@ async def main():
         current_records = await asyncio.to_thread(parse_workbook, current_bytes, current)
         previous_records = await asyncio.to_thread(parse_workbook, previous_bytes, previous)
 
-        enabled = options.get("deduplicate_across_runs", True)
-        store = await Actor.open_key_value_store(name=DEDUP_STORE) if enabled else None
-        dedup = Deduplicator(store, enabled=enabled)
+        store = None
+        fingerprints = set()
+        store_name = str(options.get("dedupStoreName") or "").strip()
+        if store_name:
+            try:
+                store = await Actor.open_key_value_store(name=store_name)
+                raw = await store.get_value(DEDUP_KEY)
+                if isinstance(raw, str):
+                    raw = json.loads(raw)
+                if isinstance(raw, list):
+                    fingerprints.update(v for v in raw if isinstance(v, str))
+            except Exception as exc:
+                Actor.log.warning("Named dedup store unavailable; emitting all changes: %s", exc)
+                store = None
         changes = compare_snapshots(previous_records, current_records, previous, current)
         pushed = 0
         for item in filter_changes(changes, options):
-            if await dedup.contains(item["record_id"]):
+            fingerprint = hashlib.sha256(json.dumps([item.get("generator_uid"), item.get("status"), item.get("nameplate_capacity_mw"), item.get("retirement_date"), item.get("change_type")], sort_keys=True).encode()).hexdigest()
+            if store is not None and fingerprint in fingerprints:
                 continue
             await Actor.push_data(item)
             await Actor.charge(event_name="generator-change")
-            await dedup.remember(item["record_id"])
+            if store is not None:
+                try:
+                    fingerprints.add(fingerprint)
+                    fingerprints = set(list(fingerprints)[-MAX_FINGERPRINTS:])
+                    await store.set_value(DEDUP_KEY, json.dumps(list(fingerprints)))
+                except Exception as exc:
+                    Actor.log.warning("Could not update named dedup store; continuing: %s", exc)
+                    store = None
             pushed += 1
             if pushed >= max_items:
                 break

@@ -3,17 +3,108 @@
   "type": "object",
   "schemaVersion": 1,
   "properties": {
-    "target_months_back": {"title": "Release offset", "type": "integer", "editor": "number", "description": "0 compares the latest and previous releases. 1 compares the second and third newest releases.", "default": 0, "minimum": 0},
-    "states": {"title": "States", "type": "array", "editor": "stringList", "description": "Optional state or territory codes such as TX and CA.", "items": {"type": "string"}},
-    "technologies": {"title": "Technologies", "type": "array", "editor": "stringList", "description": "Match any of these technology keywords, ignoring case.", "items": {"type": "string"}},
-    "operator_filter": {"title": "Operator name", "type": "string", "editor": "textfield", "description": "Match part of the operator name, ignoring case."},
-    "change_types": {"title": "Change types", "type": "array", "editor": "stringList", "description": "Leave empty for all types. Accepted values: new_planned, new_operating, modified, retired.", "items": {"type": "string", "pattern": "^(new_planned|new_operating|modified|retired)$"}},
-    "min_capacity_mw": {"title": "Minimum nameplate capacity (MW)", "type": "number", "editor": "number", "description": "Include units at or above this nameplate capacity.", "default": 1.0, "minimum": 0},
-    "max_items": {"title": "Maximum items", "type": "integer", "editor": "number", "description": "Maximum number of changes to emit.", "default": 50, "minimum": 1, "maximum": 1000},
-    "deduplicate_across_runs": {"title": "Deduplicate across runs", "type": "boolean", "editor": "checkbox", "description": "Skip unit changes already emitted for the same source month and change type.", "default": true},
-    "current_source": {"title": "Current workbook", "type": "string", "editor": "textfield", "description": "Optional workbook URL or local file path. Provide together with the previous workbook."},
-    "previous_source": {"title": "Previous workbook", "type": "string", "editor": "textfield", "description": "Optional workbook URL or local file path."},
-    "current_month": {"title": "Current source month", "type": "string", "editor": "textfield", "description": "YYYY-MM. Required when the current workbook filename contains no recognized month."},
-    "previous_month": {"title": "Previous source month", "type": "string", "editor": "textfield", "description": "YYYY-MM. Required when the previous workbook filename contains no recognized month."}
+    "target_months_back": {
+      "title": "Release offset",
+      "type": "integer",
+      "editor": "number",
+      "description": "0 compares the latest and previous releases. 1 compares the second and third newest releases.",
+      "default": 0,
+      "minimum": 0,
+      "prefill": 0
+    },
+    "states": {
+      "title": "States",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Optional state or territory codes such as TX and CA.",
+      "items": {
+        "type": "string"
+      },
+      "prefill": []
+    },
+    "technologies": {
+      "title": "Technologies",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Match any of these technology keywords, ignoring case.",
+      "items": {
+        "type": "string"
+      },
+      "prefill": []
+    },
+    "operator_filter": {
+      "title": "Operator name",
+      "type": "string",
+      "editor": "textfield",
+      "description": "Match part of the operator name, ignoring case."
+    },
+    "change_types": {
+      "title": "Change types",
+      "type": "array",
+      "editor": "stringList",
+      "description": "Leave empty for all types. Accepted values: new_planned, new_operating, modified, retired.",
+      "items": {
+        "type": "string",
+        "pattern": "^(new_planned|new_operating|modified|retired)$"
+      },
+      "prefill": []
+    },
+    "min_capacity_mw": {
+      "title": "Minimum nameplate capacity (MW)",
+      "type": "number",
+      "editor": "number",
+      "description": "Include units at or above this nameplate capacity.",
+      "default": 1.0,
+      "minimum": 0,
+      "prefill": 1.0
+    },
+    "max_items": {
+      "title": "Maximum items",
+      "type": "integer",
+      "editor": "number",
+      "description": "Maximum number of changes to emit.",
+      "default": 50,
+      "minimum": 1,
+      "maximum": 1000,
+      "prefill": 50
+    },
+    "deduplicate_across_runs": {
+      "title": "Deduplicate across runs",
+      "type": "boolean",
+      "editor": "checkbox",
+      "description": "Legacy option retained for input compatibility; custom named deduplication is controlled by dedupStoreName.",
+      "default": true
+    },
+    "dedupStoreName": {
+      "title": "Deduplication store name",
+      "type": "string",
+      "editor": "textfield",
+      "description": "Optional. Enter a custom name such as \"my-power-watch\" to create and reuse a named Key-Value Store in your Apify account. Scheduled runs then emit only new records or records whose core status has changed.",
+      "default": ""
+    },
+    "current_source": {
+      "title": "Current workbook",
+      "type": "string",
+      "editor": "textfield",
+      "description": "Optional workbook URL or local file path. Provide together with the previous workbook."
+    },
+    "previous_source": {
+      "title": "Previous workbook",
+      "type": "string",
+      "editor": "textfield",
+      "description": "Optional workbook URL or local file path."
+    },
+    "current_month": {
+      "title": "Current source month",
+      "type": "string",
+      "editor": "textfield",
+      "description": "YYYY-MM. Required when the current workbook filename contains no recognized month."
+    },
+    "previous_month": {
+      "title": "Previous source month",
+      "type": "string",
+      "editor": "textfield",
+      "description": "YYYY-MM. Required when the previous workbook filename contains no recognized month."
+    }
   }
 }

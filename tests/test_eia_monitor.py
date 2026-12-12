@@ -11,6 +11,7 @@ from openpyxl import Workbook
 from src import main as actor_main
 from src.client import AsyncRetryClient
 from src.delta_engine import compare_snapshots, filter_changes
+from src.delta_engine import _net_capacity_change, _utility_scale
 from src.eia_client import RELEASE_URL, Release, load_workbook, select_releases
 from src.parser import parse_workbook
 
@@ -97,6 +98,14 @@ def test_workbook_changes_and_filters(releases):
                "change_types": ["new_planned"], "min_capacity_mw": 6}
     assert list(filter_changes(changes, options)) == [items["345:new-plan"]]
     assert not list(filter_changes(changes, {**options, "min_capacity_mw": 6.1}))
+
+
+def test_capacity_derivatives_handle_additions_retirements_and_bad_values():
+    assert _net_capacity_change(None, {"nameplate_capacity_mw": 2.5}, "new_operating") == 2.5
+    assert _net_capacity_change({"nameplate_capacity_mw": 8}, None, "retired") == -8
+    assert _net_capacity_change({"nameplate_capacity_mw": "bad"}, {"nameplate_capacity_mw": 3}, "modified") is None
+    assert _utility_scale({"nameplate_capacity_mw": None}, -1) is True
+    assert _utility_scale({"nameplate_capacity_mw": "bad"}, None) is False
 
 
 @pytest.mark.asyncio
