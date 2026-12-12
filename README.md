@@ -145,3 +145,26 @@ Configure the `generator-change` pay-per-event price in Apify Console for commer
 Data sourced from U.S. Energy Information Administration (EIA) Form EIA-860M. The monthly inventories and capacity figures are preliminary estimates subject to revision. The Actor and its derived change classifications are not endorsed by EIA. [Official EIA-860M release page](https://www.eia.gov/electricity/data/eia860m/)
 
 When republishing an extract, credit EIA and include the publication dates of the releases used. Carry `source_month`, `previous_source_month`, and both workbook references into reports so readers can trace the comparison. The inventory month and the publication date are separate. [EIA Copyrights and Reuse](https://www.eia.gov/about/copyrights_reuse.php)
+
+## MCP & AI Agent Integration
+
+Connect this Actor to Claude Code with the Apify remote MCP server:
+
+```sh
+claude mcp add --transport http us-power-fleet-change-monitor "https://mcp.apify.com?tools=lingfong/us-power-fleet-change-monitor"
+```
+
+For other MCP-compatible AI clients, add this remote server configuration:
+
+```json
+{
+  "mcpServers": {
+    "us-power-fleet-change-monitor": {
+      "type": "http",
+      "url": "https://mcp.apify.com?tools=lingfong/us-power-fleet-change-monitor"
+    }
+  }
+}
+```
+
+This Actor runs in **Limited permissions** mode. External AI agents can call it directly without an Apify account by presenting prepaid credentials through Apify AGI, including x402 USDC, MPP, or Skyfire. Calls are billed automatically per event.
