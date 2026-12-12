@@ -148,13 +148,13 @@ When republishing an extract, credit EIA and include the publication dates of th
 
 ## MCP & AI Agent Integration
 
-Connect this Actor to Claude Code with the Apify remote MCP server:
+Install this Actor as a remote MCP server in Claude Code:
 
-```sh
+```bash
 claude mcp add --transport http us-power-fleet-change-monitor "https://mcp.apify.com?tools=lingfong/us-power-fleet-change-monitor"
 ```
 
-For other MCP-compatible AI clients, add this remote server configuration:
+For other MCP clients, add this remote server configuration:
 
 ```json
 {
@@ -167,4 +167,4 @@ For other MCP-compatible AI clients, add this remote server configuration:
 }
 ```
 
-This Actor runs in **Limited permissions** mode. External AI agents can call it directly without an Apify account by presenting prepaid credentials through Apify AGI, including x402 USDC, MPP, or Skyfire. Calls are billed automatically per event.
+This Actor runs in `Limited permissions` mode. External AI agents can call it directly without an Apify account using prepaid credentials through Apify AGI (x402 USDC, MPP, or Skyfire); usage is billed automatically per event.
