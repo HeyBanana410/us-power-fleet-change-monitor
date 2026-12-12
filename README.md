@@ -1,6 +1,6 @@
 # US Power Fleet Change Monitor | EIA-860M Scraper
 
-Track US power plant generator additions, capacity changes, and retirements as EIA publishes new monthly data. This EIA-860M scraper delivers a monthly change feed through the Apify API for equipment suppliers, EPC firms, utilities, and energy research teams.
+Track **US power plant capacity** changes from the **EIA-860M** monthly inventory, including **utility-scale generator retirements** and additions relevant to the **grid interconnection queue**. This EIA-860M scraper delivers an auditable change feed for energy analysts, utilities, suppliers, and EPC teams.
 
 Use it alongside a US power plant generator inventory API when you need a focused list of changes to investigate. It works as a utility fleet retirement & capacity tracker for conventional generation and as a solar & BESS pipeline monitor for utility-scale solar and battery energy storage projects.
 
@@ -26,7 +26,7 @@ Open your deployed Actor in Apify Console, paste the input below, and run it. Th
   "change_types": ["new_planned", "new_operating", "modified", "retired"],
   "min_capacity_mw": 10,
   "target_months_back": 0,
-  "deduplicate_across_runs": true,
+  "dedupStoreName": "my-power-watch",
   "max_items": 100
 }
 ```
@@ -45,14 +45,15 @@ All inputs are optional. Filters across different parameters are combined with A
 | `change_types` | Array of strings | All four change types | Choose any of `new_planned`, `new_operating`, `modified`, and `retired`. An empty list includes all four. |
 | `min_capacity_mw` | Number | `1.0` | Minimum nameplate capacity in MW, inclusive. For removals, the filter uses the last reported capacity. Records with unknown nameplate capacity are excluded. |
 | `target_months_back` | Integer | `0` | Shift the release pair back by this many published releases. `0` compares the latest and previous releases. `1` compares the second and third newest releases. |
-| `deduplicate_across_runs` | Boolean | `true` | Skip changes already emitted for the same month, generator, and change type. Set to `false` to replay a month or run overlapping watchlists separately. |
+| `deduplicate_across_runs` | Boolean | `true` | Legacy switch. Set to `false` to bypass named-store deduplication when a store name is supplied. |
+| `dedupStoreName` | String | `""` | Optional named Key-Value Store, e.g. `my-power-watch`. Leave blank for the usual sample-producing run. When set, later runs emit only new generators or changes in core status/capacity. Limited permissions fall back to emitting all matching results. |
 | `max_items` | Integer | `50` | Limit the number of rows emitted per run. Accepted range is 1 to 1,000. |
 | `current_source` | String | Auto-discovered | Override the newer workbook. Supply `previous_source` as well. Cloud runs accept official EIA-860M workbook URLs. Local runs also accept file paths and custom HTTP(S) URLs. |
 | `previous_source` | String | Auto-discovered | Override the older workbook. Supply `current_source` as well. The explicit pair takes precedence over the release offset. |
 | `current_month` | String | Inferred | Data month in `YYYY-MM` for the newer override. Supply this when the filename has no recognizable month. |
 | `previous_month` | String | Inferred | Data month in `YYYY-MM` for the older override. It must precede the newer month. |
 
-The Actor remembers up to 50,000 emitted changes in a shared named store. Run overlapping watchlists in sequence if you rely on the Actor's deduplication. Use `record_id` to make downstream writes safe to retry. For a long-running watch, set `max_items` above your expected volume or read the same release pair in consecutive runs with deduplication enabled.
+When `dedupStoreName` is set, the Actor keeps up to 50,000 recent record-state fingerprints in that named store. Blank means no persistent fingerprint store, so scheduled sample and Canary runs remain independently observable. Use `record_id` to make downstream writes safe to retry. For a long-running watch, set `max_items` above your expected volume.
 
 ## Output fields
 
@@ -83,6 +84,8 @@ Each dataset row describes one generator change. For a removal, generator attrib
 | `previous_source_month` | String | Older EIA inventory month in `YYYY-MM`. |
 | `previous_source_url` | String | Older workbook URL or local path. |
 | `source_note` | String | EIA attribution and preliminary data notice. |
+| `net_capacity_change_mw` | Number or null | Net nameplate capacity added or removed; additions are positive and retirements are negative. |
+| `is_utility_scale` | Boolean | True when unit capacity or absolute capacity change is at least 1 MW. |
 
 ## Automation & Energy Intelligence Workflow
 
@@ -145,6 +148,46 @@ Configure the `generator-change` pay-per-event price in Apify Console for commer
 Data sourced from U.S. Energy Information Administration (EIA) Form EIA-860M. The monthly inventories and capacity figures are preliminary estimates subject to revision. The Actor and its derived change classifications are not endorsed by EIA. [Official EIA-860M release page](https://www.eia.gov/electricity/data/eia860m/)
 
 When republishing an extract, credit EIA and include the publication dates of the releases used. Carry `source_month`, `previous_source_month`, and both workbook references into reports so readers can trace the comparison. The inventory month and the publication date are separate. [EIA Copyrights and Reuse](https://www.eia.gov/about/copyrights_reuse.php)
+
+## Sample Output
+
+This redacted example shows a capacity revision. Capacity values and entity details are illustrative; the keys and types match the Dataset schema.
+
+```json
+{
+  "record_id": "b741e5a9d23d7a0e5a4c0a6e9b73c22f0d6a11b8e3f427c98a2f607115c4d99a",
+  "generator_uid": "58231:GEN-A",
+  "change_type": "modified",
+  "plant_name": "Example Solar Center",
+  "entity_name": "Example Energy LLC",
+  "entity_id": "80421",
+  "state": "TX",
+  "technology": "Solar Photovoltaic",
+  "fuel_type": "SUN",
+  "nameplate_capacity_mw": 148.0,
+  "net_summer_capacity_mw": 132.0,
+  "status": "OP",
+  "planned_operation_date": null,
+  "retirement_date": null,
+  "retirement_reason": null,
+  "inventory_category": "operating",
+  "changed_fields": {"nameplate_capacity_mw": {"old": 120.0, "new": 148.0}},
+  "source_month": "2026-11",
+  "source_url": "https://www.eia.gov/electricity/data/eia860m/xls/example.xlsx",
+  "previous_source_month": "2026-10",
+  "previous_source_url": "https://www.eia.gov/electricity/data/eia860m/xls/previous.xlsx",
+  "is_preliminary": true,
+  "source_note": "EIA-860M monthly inventory; preliminary data subject to revision.",
+  "net_capacity_change_mw": 28.0,
+  "is_utility_scale": true
+}
+```
+
+## No-code scheduled monitoring
+
+1. Create a daily run in **Apify Schedule** for the release period you want to monitor.
+2. Set a custom `dedupStoreName`, such as `my-power-watch`, in the task input. The Actor then emits only new generators or core status/capacity changes on later runs.
+3. Add an Apify `ACTOR.RUN.SUCCEEDED` webhook and send its run ID to Slack, Feishu, or a Make/n8n webhook workflow. Fetch the run's Dataset items and route the new rows to your alert channel.
 
 ## MCP & AI Agent Integration
 
