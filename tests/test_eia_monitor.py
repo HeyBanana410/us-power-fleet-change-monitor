@@ -13,7 +13,7 @@ from src import main as actor_main
 from src.main import change_fingerprint
 from src.client import AsyncRetryClient
 from src.delta_engine import compare_snapshots, filter_changes
-from src.delta_engine import _net_capacity_change, _utility_scale
+from src.delta_engine import _capacity_change_pct, _net_capacity_change, _utility_scale
 from src.eia_client import RELEASE_URL, Release, load_workbook, select_releases
 from src.parser import parse_workbook
 
@@ -88,6 +88,7 @@ def test_workbook_changes_and_filters(releases):
     assert revised["entity_id"] == "456" and revised["entity_name"] == "Lone Star Energy"
     assert revised["net_summer_capacity_mw"] == 1000.0
     assert revised["net_capacity_change_mw"] == 2.5
+    assert revised["capacity_change_pct"] == 25.0
     assert revised["is_utility_scale"] is True
     assert revised["is_preliminary"] is True and "EIA-860M" in revised["source_note"]
     assert items["345:later"]["changed_fields"]["planned_operation_date"] == {"old": "2026-06", "new": "2026-10"}
@@ -115,6 +116,14 @@ def test_capacity_derivatives_handle_additions_retirements_and_bad_values():
     assert _net_capacity_change({"nameplate_capacity_mw": "bad"}, {"nameplate_capacity_mw": 3}, "modified") is None
     assert _utility_scale({"nameplate_capacity_mw": None}, -1) is True
     assert _utility_scale({"nameplate_capacity_mw": "bad"}, None) is False
+
+
+def test_capacity_change_pct_requires_positive_previous_capacity():
+    assert _capacity_change_pct({"nameplate_capacity_mw": 120}, 28) == 23.33
+    assert _capacity_change_pct({"nameplate_capacity_mw": 0}, 4) is None
+    assert _capacity_change_pct({"nameplate_capacity_mw": None}, 4) is None
+    assert _capacity_change_pct(None, 4) is None
+    assert _capacity_change_pct({"nameplate_capacity_mw": 10}, None) is None
 
 
 def test_change_fingerprint_includes_record_id_and_changed_state():

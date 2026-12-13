@@ -189,7 +189,7 @@
           "null"
         ],
         "description": "True because EIA-860M inventory data are preliminary and may be revised by a later EIA release.",
-        "example": false
+        "example": true
       },
       "source_note": {
         "type": [
@@ -204,12 +204,20 @@
           "number",
           "null"
         ],
-        "description": "Nameplate capacity delta in MW. Added units are positive, retired units negative, and modified units reflect the numeric difference; null if unavailable.",
+        "description": "Month-over-month change in reported nameplate capacity in MW. Added units are positive, retired units negative, and modified units reflect the numeric difference; this is a change in reported installed or planned capacity, not measured physical interconnection or actual grid output.",
         "example": 2.5
+      },
+      "capacity_change_pct": {
+        "type": [
+          "number",
+          "null"
+        ],
+        "description": "Month-over-month net_capacity_change_mw as a percentage of the previous report's nameplate_capacity_mw, rounded to two decimals. Null for a new unit or when the previous capacity is missing, zero, or negative.",
+        "example": 25.0
       },
       "is_utility_scale": {
         "type": "boolean",
-        "description": "True when the generator nameplate capacity or absolute net capacity change is at least 1 MW.",
+        "description": "Custom industry-analysis threshold: true when unit nameplate capacity or absolute net_capacity_change_mw is at least 1 MW. This is not an EIA classification.",
         "example": true
       }
     }
@@ -288,6 +296,10 @@
           },
           "net_capacity_change_mw": {
             "label": "Net Capacity Change Mw",
+            "format": "number"
+          },
+          "capacity_change_pct": {
+            "label": "Capacity Change (%)",
             "format": "number"
           }
         }

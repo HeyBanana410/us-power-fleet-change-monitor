@@ -73,7 +73,7 @@ Each dataset row describes one generator change. For a removal, generator attrib
 | `retirement_date` | String or null | Reported retirement or planned retirement date, when available. |
 | `changed_fields` | Object | Changed field names mapped to `{"old": ..., "new": ...}`, for example `{"nameplate_capacity_mw": {"old": 80, "new": 100}}`. May be empty when only one release contains the unit. |
 | `source_month` | String | Newer EIA inventory month in `YYYY-MM`. |
-| `is_preliminary` | Boolean | Always `true` for this monthly feed. |
+| `is_preliminary` | Boolean | Always `true`: EIA-860M monthly inventory data are preliminary and may be revised in a later release. |
 | `generator_uid` | String | EIA plant ID and generator ID joined by a colon, such as `3459:1`. |
 | `record_id` | String | Stable identifier for the source month, generator, and change type. Use it as the key for downstream upserts. |
 | `entity_id` | String or null | EIA reporting entity ID. |
@@ -85,8 +85,9 @@ Each dataset row describes one generator change. For a removal, generator attrib
 | `previous_source_month` | String | Older EIA inventory month in `YYYY-MM`. |
 | `previous_source_url` | String | Older workbook URL or local path. |
 | `source_note` | String | EIA attribution and preliminary data notice. |
-| `net_capacity_change_mw` | Number or null | Net nameplate capacity added or removed; additions are positive and retirements are negative. |
-| `is_utility_scale` | Boolean | True when unit capacity or absolute capacity change is at least 1 MW. |
+| `net_capacity_change_mw` | Number or null | Month-over-month change in EIA-reported installed or planned nameplate capacity; additions are positive and retirements are negative. This is a report-derived capacity delta, not measured physical interconnection or actual grid output. |
+| `capacity_change_pct` | Number or null | `net_capacity_change_mw` divided by the previous report's nameplate capacity, multiplied by 100 and rounded to two decimals. Null for a new unit or when the previous capacity is missing, zero, or negative. |
+| `is_utility_scale` | Boolean | Custom industry-analysis threshold: true when the unit nameplate capacity or absolute capacity delta is at least 1 MW. This is not an EIA classification. |
 
 ## Automation & Energy Intelligence Workflow
 
@@ -142,7 +143,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 
 Use Python 3.12. Install the project dependencies with `python -m pip install -r requirements.txt`, run `python -m pytest -q`, and start the Actor locally with `python -m src`. For offline runs, put local workbook paths in `current_source` and `previous_source` in the local Apify input record.
 
-Configure the `generator-change` pay-per-event price in Apify Console. Only emitted generator-change rows incur an event charge; if the EIA report has not changed and there are zero detected events, event charges are zero. With `dedupStoreName` available, the Actor persists a `charge_states.json` ledger keyed by `record_id`, checks `charged: true` before each charge, persists a `charging` intent first, and immediately persists `charged: true` after `Actor.charge()` succeeds. This is an internal Actor ledger and protects retries even when a downstream consumer does not deduplicate. An uncertain in-flight or failed charge is not attempted again. Apify dataset, Key-Value Store, and billing operations do not share an atomic transaction, so an interruption can leave an event uncharged or its billing result uncertain; without named-store access, persistent billing idempotency is unavailable. The $5 monthly free usage credit is typically enough for long-running monitoring when most checks return no changes; actual cost depends on the configured event rate and how many changes are emitted. The repository's [GitHub Actions workflow](.github/workflows/autonomous_ops.yml) builds the beta version on pushes to `main` and checks it every six hours when `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured. Telegram notifications use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. The existing repair job uses `GEMINI_API_KEY`.
+Configure the `generator-change` pay-per-event price in Apify Console. Only emitted generator-change rows incur a single-record event charge; an unchanged monthly report with zero detected changes does not trigger that event fee. Each run may still incur an `Actor start` base charge if one is configured for the Actor. With `dedupStoreName` available, the Actor persists a `charge_states.json` ledger keyed by `record_id`, checks `charged: true` before each charge, persists a `charging` intent first, and immediately persists `charged: true` after `Actor.charge()` succeeds. This is an internal Actor ledger and protects retries even when a downstream consumer does not deduplicate. An uncertain in-flight or failed charge is not attempted again. Apify dataset, Key-Value Store, and billing operations do not share an atomic transaction, so an interruption can leave an event uncharged or its billing result uncertain; without named-store access, persistent billing idempotency is unavailable. The $5 monthly free usage credit is typically enough for long-running monitoring when most checks return no changes; actual cost depends on the configured event rate and any configured run-start charge. The repository's [GitHub Actions workflow](.github/workflows/autonomous_ops.yml) builds the beta version on pushes to `main` and checks it every six hours when `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured. Telegram notifications use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. The existing repair job uses `GEMINI_API_KEY`.
 
 ## Data source, attribution, and disclaimer
 
@@ -181,6 +182,7 @@ Illustrative same-generator example, using the comparison rules implemented by t
   "is_preliminary": true,
   "source_note": "EIA-860M monthly inventory; preliminary data subject to revision.",
   "net_capacity_change_mw": 28.0,
+  "capacity_change_pct": 23.33,
   "is_utility_scale": true
 }
 ```

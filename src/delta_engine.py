@@ -1,5 +1,6 @@
 """Classify and filter changes between released inventory snapshots."""
 import hashlib
+import math
 import re
 
 from .eia_client import Release
@@ -46,6 +47,7 @@ def compare_snapshots(previous, current, previous_release: Release, current_rele
         if change_type == "modified" and not changed_fields:
             continue
         digest = hashlib.sha256(f"{current_release.month}|{change_type}|{uid}".encode()).hexdigest()
+        net_capacity_change = _net_capacity_change(old, new, change_type)
         yield {
             **(new or old),
             "record_id": digest,
@@ -57,8 +59,9 @@ def compare_snapshots(previous, current, previous_release: Release, current_rele
             "source_url": current_release.source,
             "previous_source_month": previous_release.month,
             "previous_source_url": previous_release.source,
-            "net_capacity_change_mw": _net_capacity_change(old, new, change_type),
-            "is_utility_scale": _utility_scale(new or old, _net_capacity_change(old, new, change_type)),
+            "net_capacity_change_mw": net_capacity_change,
+            "capacity_change_pct": _capacity_change_pct(old, net_capacity_change),
+            "is_utility_scale": _utility_scale(new or old, net_capacity_change),
         }
 
 
@@ -74,6 +77,20 @@ def _net_capacity_change(old, new, change_type):
             return None
         before, after = old.get("nameplate_capacity_mw"), new.get("nameplate_capacity_mw")
         return float(after) - float(before) if before is not None and after is not None else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _capacity_change_pct(previous, net_capacity_change):
+    """Return the capacity delta as a percent of positive previous capacity."""
+    if previous is None or net_capacity_change is None:
+        return None
+    try:
+        prev_capacity = float(previous.get("nameplate_capacity_mw"))
+        delta = float(net_capacity_change)
+        if not math.isfinite(prev_capacity) or prev_capacity <= 0 or not math.isfinite(delta):
+            return None
+        return round((delta / prev_capacity) * 100, 2)
     except (TypeError, ValueError, OverflowError):
         return None
 
