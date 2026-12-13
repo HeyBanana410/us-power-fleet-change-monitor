@@ -51,7 +51,7 @@ jobs:
         run: |
           npm install --global apify-cli
           apify login --token "$APIFY_TOKEN"
-          apify push "$APIFY_ACTOR_ID" --build-tag beta --wait-for-finish 900 --allow-missing-secrets
+          apify push --force "$APIFY_ACTOR_ID" --build-tag beta --wait-for-finish 900 --allow-missing-secrets
       - name: Run beta smoke test
         id: canary
         if: steps.apify-config.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
