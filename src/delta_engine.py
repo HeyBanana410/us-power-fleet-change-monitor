@@ -50,6 +50,7 @@ def compare_snapshots(previous, current, previous_release: Release, current_rele
             **(new or old),
             "record_id": digest,
             "change_type": change_type,
+            "verification_status": "inferred" if retirement_reason == "removed_from_inventory" else "reported",
             "changed_fields": changed_fields,
             "retirement_reason": retirement_reason,
             "source_month": current_release.month,

@@ -55,6 +55,7 @@ async def main():
                     fingerprints.update(v for v in raw if isinstance(v, str))
             except Exception as exc:
                 Actor.log.warning("Named dedup store unavailable; emitting all changes: %s", exc)
+                await Actor.set_status_message(f"Cross-run deduplication unavailable; emitting all changes. Reason: {exc}")
                 store = None
         changes = compare_snapshots(previous_records, current_records, previous, current)
         pushed = 0
@@ -71,6 +72,7 @@ async def main():
                     await store.set_value(DEDUP_KEY, json.dumps(list(fingerprints)))
                 except Exception as exc:
                     Actor.log.warning("Could not update named dedup store; continuing: %s", exc)
+                    await Actor.set_status_message(f"Cross-run deduplication history save failed. Reason: {exc}")
                     store = None
             pushed += 1
             if pushed >= max_items:

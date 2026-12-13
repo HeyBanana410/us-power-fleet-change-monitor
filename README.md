@@ -62,6 +62,7 @@ Each dataset row describes one generator change. For a removal, generator attrib
 | Field | Type | Description |
 | --- | --- | --- |
 | `change_type` | String | One of the four change types listed above. |
+| `verification_status` | String | `reported` for a new unit, changed fields, or retirement shown in the EIA-860M workbook; `inferred` when comparison of monthly inventories identifies `removed_from_inventory`. The Actor compares adjacent available monthly releases; the source inventory is published monthly. |
 | `plant_name` | String or null | Power plant name reported by EIA. |
 | `entity_name` | String or null | Operator or reporting entity name. |
 | `state` | String or null | State or territory code. |

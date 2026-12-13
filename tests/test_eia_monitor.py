@@ -94,8 +94,12 @@ def test_workbook_changes_and_filters(releases):
     assert items["345:retire"]["retirement_date"] == "2026-01"
     assert items["345:retire"]["net_capacity_change_mw"] == -8.0
     assert items["345:status-retire"]["retirement_reason"] == "reported_retired"
+    assert items["345:status-retire"]["verification_status"] == "reported"
     missing = items["345:missing"]
     assert missing["retirement_reason"] == "removed_from_inventory"
+    assert missing["verification_status"] == "inferred"
+    assert all(item["verification_status"] == "reported" for item in changes
+               if item["retirement_reason"] != "removed_from_inventory")
     assert missing["source_url"] == current.source and missing["previous_source_url"] == previous.source
     assert len(list(filter_changes(changes, {}))) == 8
     options = {"states": [" tx "], "technologies": ["Battery"], "operator_filter": "STAR",
@@ -173,3 +177,18 @@ async def test_actor_bills_each_emitted_record_and_skips_seen_changes(releases, 
     await actor_main.main()
     actor.open_key_value_store.assert_not_awaited()
     assert actor.push_data.await_args.args[0] == emitted[0]
+
+
+@pytest.mark.asyncio
+async def test_limited_permissions_sets_status_message(releases, monkeypatch):
+    previous, current = releases
+    actor = AsyncMock()
+    actor.is_at_home = Mock(return_value=False)
+    actor.log = Mock()
+    actor.get_input.return_value = {"current_source": current.source, "previous_source": previous.source,
+                                    "max_items": 1, "dedupStoreName": "restricted"}
+    actor.open_key_value_store.side_effect = PermissionError("Limited permissions")
+    monkeypatch.setattr(actor_main, "Actor", actor)
+    await actor_main.main()
+    actor.set_status_message.assert_awaited_once()
+    assert "Limited permissions" in actor.set_status_message.await_args.args[0]
