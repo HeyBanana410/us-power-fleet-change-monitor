@@ -27,13 +27,16 @@
           "string",
           "null"
         ],
-        "description": "Change type.",
+        "description": "One of new_planned, new_operating, modified, or retired. A change from planned to operating is modified when the generator was already present.",
         "example": "example"
       },
       "verification_status": {
         "type": "string",
-        "description": "reported for changes explicitly represented in EIA-860M; inferred when removed_from_inventory is derived by comparing monthly inventories.",
-        "enum": ["reported", "inferred"],
+        "description": "reported for changes explicitly shown in the current EIA-860M workbook, including reported retirement; inferred when the generator is absent from the current inventory and removed_from_inventory is assigned.",
+        "enum": [
+          "reported",
+          "inferred"
+        ],
         "example": "reported"
       },
       "plant_name": {
@@ -129,7 +132,7 @@
           "string",
           "null"
         ],
-        "description": "Retirement reason.",
+        "description": "reported_retired when EIA explicitly reports retirement; removed_from_inventory when the generator is absent from the current snapshot and retirement is inferred.",
         "example": "example"
       },
       "inventory_category": {
@@ -185,7 +188,7 @@
           "boolean",
           "null"
         ],
-        "description": "Is preliminary.",
+        "description": "True because EIA-860M inventory data are preliminary and may be revised by a later EIA release.",
         "example": false
       },
       "source_note": {
@@ -201,12 +204,12 @@
           "number",
           "null"
         ],
-        "description": "Net generator nameplate capacity change in MW; retirement is negative.",
+        "description": "Nameplate capacity delta in MW. Added units are positive, retired units negative, and modified units reflect the numeric difference; null if unavailable.",
         "example": 2.5
       },
       "is_utility_scale": {
         "type": "boolean",
-        "description": "Whether unit or absolute net capacity change is at least 1 MW.",
+        "description": "True when the generator nameplate capacity or absolute net capacity change is at least 1 MW.",
         "example": true
       }
     }

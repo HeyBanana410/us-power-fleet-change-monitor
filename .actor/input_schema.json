@@ -42,7 +42,7 @@
       "title": "Change types",
       "type": "array",
       "editor": "stringList",
-      "description": "Leave empty for all types. Accepted values: new_planned, new_operating, modified, retired.",
+      "description": "Leave empty for all supported types: new_planned, new_operating, modified, retired. A retired event’s retirement_reason distinguishes an explicit reported retirement from an inferred inventory removal.",
       "items": {
         "type": "string",
         "pattern": "^(new_planned|new_operating|modified|retired)$"
@@ -79,20 +79,20 @@
       "title": "Deduplication store name",
       "type": "string",
       "editor": "textfield",
-      "description": "Optional. Enter a custom name such as \"my-power-watch\" to create and reuse a named Key-Value Store in your Apify account. Scheduled runs then emit only new records or records whose core status has changed.",
+      "description": "Optional named Key-Value Store for cross-run event deduplication. Matching events already recorded are skipped. If named-store permissions are limited, the Actor falls back to emitting all matching events.",
       "default": ""
     },
     "current_source": {
       "title": "Current workbook",
       "type": "string",
       "editor": "textfield",
-      "description": "Optional workbook URL or local file path. Provide together with the previous workbook."
+      "description": "Optional newer EIA-860M workbook URL (or local path in local runs). Supply with previous_source to compare a specific pair."
     },
     "previous_source": {
       "title": "Previous workbook",
       "type": "string",
       "editor": "textfield",
-      "description": "Optional workbook URL or local file path."
+      "description": "Optional older EIA-860M workbook URL (or local path in local runs); required together with current_source."
     },
     "current_month": {
       "title": "Current source month",
@@ -106,5 +106,6 @@
       "editor": "textfield",
       "description": "YYYY-MM. Required when the previous workbook filename contains no recognized month."
     }
-  }
+  },
+  "description": "Compare official EIA-860M monthly generator inventory releases to emit generator-level changes. EIA data are monthly and preliminary; daily or weekly checks can detect a newly posted report but do not create new data between releases."
 }

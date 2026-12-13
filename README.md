@@ -1,19 +1,19 @@
-# US Power Fleet Change Monitor | EIA-860M Scraper
+# US Power Fleet Monthly Delta Monitor
 
-Track **US power plant capacity** changes from the **EIA-860M** monthly inventory, including **utility-scale generator retirements** and additions relevant to the **grid interconnection queue**. This EIA-860M scraper delivers an auditable change feed for energy analysts, utilities, suppliers, and EPC teams.
+This is **not a static power plant directory**. It is a monthly delta engine built on official U.S. **EIA-860M generator inventory** releases, designed for **power traders, grid analysts, and energy storage developers**. It compares successive reports and produces an auditable event feed for planned and operating additions, revisions, and retirements.
 
-Use it alongside a US power plant generator inventory API when you need a focused list of changes to investigate. It works as a utility fleet retirement & capacity tracker for conventional generation and as a solar & BESS pipeline monitor for utility-scale solar and battery energy storage projects.
+EIA-860M is a monthly source. Its release timing is controlled by EIA; daily or weekly scheduled checks can catch a newly posted monthly report promptly, but produce no new source data between releases.
 
 ## Monthly Delta Engine
 
-A static inventory answers which generators are listed. The **Monthly Delta Engine** tells you what changed between two releases. It automatically compares the latest two preliminary EIA-860M inventories and emits only matching changes, with one record per generator change. Each record traces back to both official data months and workbooks when using the official source.
+The **Monthly Delta Engine** compares the latest two available preliminary EIA-860M inventories and emits matching generator changes, with traceable month and workbook references. `is_preliminary` is an attribute of the source data: EIA may revise reported values in a later release.
 
 | Change type | What it means |
 | --- | --- |
-| `new_planned` | A generator appears in the planned inventory and was absent from the previous snapshot. |
-| `new_operating` | A generator appears in the operating inventory and was absent from the previous snapshot. An existing planned unit that moves into the operating inventory is a `modified` record. |
-| `modified` | A known generator changed a tracked field such as nameplate capacity, status, or planned operation date. `changed_fields` shows the old and new values side by side. |
-| `retired` | EIA reports a retirement, or a generator drops out of the operating or planned inventory. Check `retirement_reason` before treating a removal as a confirmed retirement. |
+| `new_planned` | A generator appears in the planned inventory, with no matching generator in the earlier snapshot. For example, a newly listed planned solar unit. |
+| `new_operating` | A generator appears in the operating inventory and was absent earlier. A planned unit moving to operating is `modified`, because the generator was already known. |
+| `modified` | A known generator changes a tracked field, such as capacity, status, or planned operation date. `changed_fields` records old and new values. |
+| `retired` | One output label covers two cases. `retirement_reason: reported_retired` means EIA explicitly reports retirement; `removed_from_inventory` means the generator disappeared from the newer inventory and retirement is inferred. |
 
 ## Quick start
 
@@ -142,7 +142,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 
 Use Python 3.12. Install the project dependencies with `python -m pip install -r requirements.txt`, run `python -m pytest -q`, and start the Actor locally with `python -m src`. For offline runs, put local workbook paths in `current_source` and `previous_source` in the local Apify input record.
 
-Configure the `generator-change` pay-per-event price in Apify Console for commercial use. The Actor calls this event once per emitted row. The repository's [GitHub Actions workflow](.github/workflows/autonomous_ops.yml) builds the beta version on pushes to `main` and checks it every six hours when `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured. Telegram notifications use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. The existing repair job uses `GEMINI_API_KEY`.
+Configure the `generator-change` pay-per-event price in Apify Console. Only emitted generator-change rows incur an event charge; if the EIA report has not changed and there are zero detected events, event charges are zero. The $5 monthly free usage credit is typically enough for long-running monitoring when most checks return no changes; actual cost depends on the configured event rate and how many changes are emitted. The repository's [GitHub Actions workflow](.github/workflows/autonomous_ops.yml) builds the beta version on pushes to `main` and checks it every six hours when `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured. Telegram notifications use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. The existing repair job uses `GEMINI_API_KEY`.
 
 ## Data source, attribution, and disclaimer
 
@@ -150,15 +150,16 @@ Data sourced from U.S. Energy Information Administration (EIA) Form EIA-860M. Th
 
 When republishing an extract, credit EIA and include the publication dates of the releases used. Carry `source_month`, `previous_source_month`, and both workbook references into reports so readers can trace the comparison. The inventory month and the publication date are separate. [EIA Copyrights and Reuse](https://www.eia.gov/about/copyrights_reuse.php)
 
-## Sample Output
+## Monthly Before / After Example
 
-This redacted example shows a capacity revision. Capacity values and entity details are illustrative; the keys and types match the Dataset schema.
+Illustrative same-generator example, using the comparison rules implemented by the Actor. Before (2026-10): `58231:GEN-A` is operating at 120 MW (`status: OP`). After (2026-11): the same generator is operating at 148 MW. The resulting `modified` event marks the capacity change as `reported` because the new value is in the EIA report. The plant details below are anonymized; use the linked source workbooks in a real run to verify an event.
 
 ```json
 {
   "record_id": "b741e5a9d23d7a0e5a4c0a6e9b73c22f0d6a11b8e3f427c98a2f607115c4d99a",
   "generator_uid": "58231:GEN-A",
   "change_type": "modified",
+  "verification_status": "reported",
   "plant_name": "Example Solar Center",
   "entity_name": "Example Energy LLC",
   "entity_id": "80421",
@@ -186,7 +187,9 @@ This redacted example shows a capacity revision. Capacity values and entity deta
 
 ## No-code scheduled monitoring
 
-1. Create a daily run in **Apify Schedule** for the release period you want to monitor.
+EIA releases EIA-860M monthly. Schedule a daily or weekly check around the expected release window to detect a newly posted month promptly; if there is no new report, comparison returns zero changes (or no rows after filters/deduplication) and no event fee.
+
+1. Create a daily or weekly run in **Apify Schedule** around the release period you want to monitor.
 2. Set a custom `dedupStoreName`, such as `my-power-watch`, in the task input. The Actor then emits only new generators or core status/capacity changes on later runs.
 3. Add an Apify `ACTOR.RUN.SUCCEEDED` webhook and send its run ID to Slack, Feishu, or a Make/n8n webhook workflow. Fetch the run's Dataset items and route the new rows to your alert channel.
 
