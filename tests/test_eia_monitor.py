@@ -1,5 +1,6 @@
 from collections import Counter
 from io import BytesIO
+import json
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
@@ -171,6 +172,14 @@ async def test_actor_bills_each_emitted_record_and_skips_seen_changes(releases, 
     emitted = [call.args[0] for call in actor.push_data.await_args_list]
     assert emitted[0]["record_id"] != emitted[1]["record_id"]
     assert all(call.kwargs == {"event_name": "generator-change"} for call in actor.charge.await_args_list)
+    billing = json.loads(data[actor_main.BILLING_KEY])
+    assert billing[emitted[0]["record_id"]]["charged"] is True
+    assert billing[emitted[1]["record_id"]]["charged"] is True
+
+    # The billing ledger survives a missing fingerprint index and blocks a repeat charge.
+    data[actor_main.DEDUP_KEY] = "[]"
+    await actor_main.main()
+    assert actor.charge.await_count == 2
 
     actor.open_key_value_store.reset_mock()
     actor.get_input.return_value["deduplicate_across_runs"] = False

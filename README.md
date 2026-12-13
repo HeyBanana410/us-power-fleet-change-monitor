@@ -105,7 +105,7 @@ Each dataset row describes one generator change. For a removal, generator attrib
 
 ### Call from Python with ApifyClient
 
-Install `apify-client>=1,<2` in your automation environment to use the dictionary response interface shown below. Set `APIFY_TOKEN` and `APIFY_ACTOR_ID` to your token and deployed Actor ID. Schedule this script monthly with your job scheduler. [Apify Python client guide](https://docs.apify.com/academy/getting-started/apify-client)
+Install `apify-client>=2.5,<3` in your automation environment to use the dictionary response interface shown below. Set `APIFY_TOKEN` and `APIFY_ACTOR_ID` to your token and deployed Actor ID. Schedule this script monthly with your job scheduler. [Apify Python client guide](https://docs.apify.com/academy/getting-started/apify-client)
 
 ```python
 import json
@@ -142,7 +142,7 @@ for row in client.dataset(run["defaultDatasetId"]).iterate_items():
 
 Use Python 3.12. Install the project dependencies with `python -m pip install -r requirements.txt`, run `python -m pytest -q`, and start the Actor locally with `python -m src`. For offline runs, put local workbook paths in `current_source` and `previous_source` in the local Apify input record.
 
-Configure the `generator-change` pay-per-event price in Apify Console. Only emitted generator-change rows incur an event charge; if the EIA report has not changed and there are zero detected events, event charges are zero. The $5 monthly free usage credit is typically enough for long-running monitoring when most checks return no changes; actual cost depends on the configured event rate and how many changes are emitted. The repository's [GitHub Actions workflow](.github/workflows/autonomous_ops.yml) builds the beta version on pushes to `main` and checks it every six hours when `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured. Telegram notifications use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. The existing repair job uses `GEMINI_API_KEY`.
+Configure the `generator-change` pay-per-event price in Apify Console. Only emitted generator-change rows incur an event charge; if the EIA report has not changed and there are zero detected events, event charges are zero. With `dedupStoreName` available, the Actor persists a `charge_states.json` ledger keyed by `record_id`, checks `charged: true` before each charge, persists a `charging` intent first, and immediately persists `charged: true` after `Actor.charge()` succeeds. This is an internal Actor ledger and protects retries even when a downstream consumer does not deduplicate. An uncertain in-flight or failed charge is not attempted again. Apify dataset, Key-Value Store, and billing operations do not share an atomic transaction, so an interruption can leave an event uncharged or its billing result uncertain; without named-store access, persistent billing idempotency is unavailable. The $5 monthly free usage credit is typically enough for long-running monitoring when most checks return no changes; actual cost depends on the configured event rate and how many changes are emitted. The repository's [GitHub Actions workflow](.github/workflows/autonomous_ops.yml) builds the beta version on pushes to `main` and checks it every six hours when `APIFY_ACTOR_ID` and `APIFY_TOKEN` are configured. Telegram notifications use `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`. The existing repair job uses `GEMINI_API_KEY`.
 
 ## Data source, attribution, and disclaimer
 

@@ -13,6 +13,7 @@ import hashlib
 import json
 
 DEDUP_KEY = "seen_fingerprints.json"
+BILLING_KEY = "charge_states.json"
 MAX_FINGERPRINTS = 50_000
 
 
@@ -63,17 +64,72 @@ async def main():
             fingerprint = change_fingerprint(item)
             if store is not None and fingerprint in fingerprints:
                 continue
-            await Actor.push_data(item)
-            await Actor.charge(event_name="generator-change")
             if store is not None:
                 try:
                     fingerprints.add(fingerprint)
                     fingerprints = set(list(fingerprints)[-MAX_FINGERPRINTS:])
                     await store.set_value(DEDUP_KEY, json.dumps(list(fingerprints)))
                 except Exception as exc:
-                    Actor.log.warning("Could not update named dedup store; continuing: %s", exc)
-                    await Actor.set_status_message(f"Cross-run deduplication history save failed. Reason: {exc}")
-                    store = None
+                    Actor.log.warning("Could not save event fingerprint; skipping delivery and charge: %s", exc)
+                    await Actor.set_status_message(f"Could not persist event history; skipping delivery and charge. Reason: {exc}")
+                    fingerprints.discard(fingerprint)
+                    continue
+            try:
+                await Actor.push_data(item)
+            except Exception:
+                if store is not None:
+                    fingerprints.discard(fingerprint)
+                    try:
+                        await store.set_value(DEDUP_KEY, json.dumps(list(fingerprints)))
+                    except Exception as exc:
+                        Actor.log.warning("Could not roll back event fingerprint after failed dataset write: %s", exc)
+                raise
+
+            if store is not None:
+                try:
+                    charge_states = await store.get_value(BILLING_KEY) or {}
+                    if isinstance(charge_states, str):
+                        charge_states = json.loads(charge_states)
+                    if not isinstance(charge_states, dict):
+                        charge_states = {}
+                    charge_state = charge_states.get(item["record_id"])
+                    if not isinstance(charge_state, dict):
+                        charge_state = {}
+                    if charge_state.get("charged") is True or charge_state.get("status") in {"charging", "charge_unknown"}:
+                        Actor.log.info("Skipping repeat charge for %s (%s)", item["record_id"], charge_state.get("status"))
+                        pushed += 1
+                        if pushed >= max_items:
+                            break
+                        continue
+                    charge_states.pop(item["record_id"], None)
+                    charge_states[item["record_id"]] = {"charged": False, "status": "charging"}
+                    while len(charge_states) > MAX_FINGERPRINTS:
+                        charge_states.pop(next(iter(charge_states)))
+                    await store.set_value(BILLING_KEY, json.dumps(charge_states))
+                except Exception as exc:
+                    Actor.log.warning("Could not persist charge intent for %s; skipping charge: %s", item["record_id"], exc)
+                    await Actor.set_status_message(f"Could not persist charge state; skipping charge. Reason: {exc}")
+                    pushed += 1
+                    if pushed >= max_items:
+                        break
+                    continue
+            try:
+                await Actor.charge(event_name="generator-change")
+                if store is not None:
+                    charge_states[item["record_id"]]["charged"] = True
+                    charge_states[item["record_id"]]["status"] = "charged"
+                    try:
+                        await store.set_value(BILLING_KEY, json.dumps(charge_states))
+                    except Exception as exc:
+                        Actor.log.warning("Could not persist charged state for %s: %s", item["record_id"], exc)
+            except Exception:
+                if store is not None:
+                    charge_states[item["record_id"]]["status"] = "charge_unknown"
+                    try:
+                        await store.set_value(BILLING_KEY, json.dumps(charge_states))
+                    except Exception as exc:
+                        Actor.log.warning("Could not persist uncertain charge state for %s: %s", item["record_id"], exc)
+                Actor.log.warning("Could not charge record %s", item["record_id"], exc_info=True)
             pushed += 1
             if pushed >= max_items:
                 break
