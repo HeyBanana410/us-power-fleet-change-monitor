@@ -1,0 +1,146 @@
+name: Gemini smoke test
+
+'on':
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model ID
+        type: string
+        required: false
+        default: gemini-3.5-flash-lite
+
+permissions: {}
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify Gemini JSON response
+        env:
+          MODEL: ${{ inputs.model }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import contextlib
+          import http.client
+          import json
+          import os
+          import re
+
+          EXPECTED = {"ok": True, "status": "passed"}
+          AUTH_MARKER = re.compile(
+              r"\b(?:authorization|x-goog-api-key|set-cookie|bearer)\b|\bAIza[\w-]{20,}",
+              re.IGNORECASE,
+          )
+
+
+          def fail(status, error):
+              print(json.dumps({"HTTP": status, "error": error[:500]}))
+              return 1
+
+
+          def redact_error(body, api_key):
+              text = body.decode("utf-8", errors="replace").replace(api_key, "[REDACTED]")
+              text = re.sub(r"(?i)https?://[^\s\"'<>]+", "[REDACTED URL]", text)
+              if AUTH_MARKER.search(text):
+                  return "[REDACTED: error body contains authentication data]"
+              return text or "Gemini returned an empty error body"
+
+
+          def parse_response(body):
+              try:
+                  payload = json.loads(body)
+              except (json.JSONDecodeError, UnicodeError):
+                  raise ValueError("Gemini returned an invalid JSON response body") from None
+
+              candidates = payload.get("candidates") if isinstance(payload, dict) else None
+              if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+                  raise ValueError("Gemini response is missing a valid first candidate")
+
+              candidate = candidates[0]
+              if candidate.get("finishReason") != "STOP":
+                  raise ValueError("Gemini candidate finishReason is not STOP")
+
+              content = candidate.get("content")
+              parts = content.get("parts") if isinstance(content, dict) else None
+              if not isinstance(parts, list):
+                  raise ValueError("Gemini candidate is missing a parts list")
+
+              thought_count = sum(isinstance(part, dict) and part.get("thought") is True for part in parts)
+              text = "".join(
+                  part["text"] for part in parts
+                  if isinstance(part, dict) and not part.get("thought") and isinstance(part.get("text"), str)
+              )
+              if not text.strip():
+                  raise ValueError("Gemini candidate returned no final text")
+              try:
+                  parsed = json.loads(text)
+              except json.JSONDecodeError:
+                  raise ValueError("Gemini candidate returned invalid JSON") from None
+              if parsed != EXPECTED or parsed["ok"] is not True:
+                  raise ValueError("Gemini candidate did not return the expected JSON object")
+              return thought_count, parsed, payload.get("usageMetadata")
+
+
+          def main():
+              api_key = os.environ.get("GEMINI_API_KEY", "")
+              if not api_key.strip():
+                  return fail(None, "GEMINI_API_KEY is missing")
+
+              model = os.environ.get("MODEL", "").strip() or "gemini-3.5-flash-lite"
+              if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", model) or api_key in model:
+                  return fail(None, "Invalid Gemini model ID")
+
+              request = {
+                  "contents": [{
+                      "role": "user",
+                      "parts": [{"text": 'Return exactly this JSON object: {"ok": true, "status": "passed"}'}],
+                  }],
+                  "generationConfig": {
+                      "responseMimeType": "application/json",
+                      "maxOutputTokens": 65536,
+                  },
+              }
+              status = None
+              try:
+                  with contextlib.closing(http.client.HTTPSConnection(
+                      "generativelanguage.googleapis.com", timeout=30,
+                  )) as connection:
+                      connection.request(
+                          "POST",
+                          f"/v1beta/models/{model}:generateContent",
+                          body=json.dumps(request).encode("utf-8"),
+                          headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                      )
+                      response = connection.getresponse()
+                      status = response.status
+                      body = response.read()
+              except (OSError, http.client.HTTPException, ValueError):
+                  return fail(status, "Gemini HTTP request failed")
+
+              if not 200 <= status < 300:
+                  return fail(status, redact_error(body, api_key))
+
+              try:
+                  thought_count, parsed, usage = parse_response(body)
+              except ValueError as error:
+                  return fail(status, str(error))
+
+              usage_text = json.dumps(usage)
+              if api_key in usage_text or AUTH_MARKER.search(usage_text):
+                  return fail(status, "Gemini usageMetadata contains unexpected authentication data")
+
+              print(json.dumps({
+                  "HTTP": status,
+                  "model": model,
+                  "finishReason": "STOP",
+                  "thought_parts_count": thought_count,
+                  "parsed": parsed,
+                  "usageMetadata": usage,
+              }))
+              return 0
+
+
+          raise SystemExit(main())
+          PY
