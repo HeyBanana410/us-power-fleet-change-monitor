@@ -11,7 +11,7 @@ class AsyncRetryClient:
         timeout = timeout or httpx.Timeout(connect=15.0, read=60.0, write=15.0, pool=15.0)
         self._client = client or httpx.AsyncClient(
             timeout=timeout, follow_redirects=True,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"},
+            headers={"User-Agent": "us-power-fleet-change-monitor/0.1 (+https://github.com/HeyBanana410/us-power-fleet-change-monitor)"},
         )
         self._owns_client = client is None
 
